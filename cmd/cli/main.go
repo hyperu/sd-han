@@ -1,6 +1,6 @@
-// sd-lan-cli is the command-line interface for SD-LAN.
+// vhan-cli is the command-line interface for VHAN.
 //
-// This tool provides commands to interact with the SD-LAN daemon,
+// This tool provides commands to interact with the VHAN daemon,
 // including status monitoring, peer management, and configuration.
 package main
 
@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"sd-lan/pkg/socket"
+	"vhan/pkg/socket"
 )
 
 var (
@@ -27,7 +27,7 @@ func main() {
 	socketPath := flag.String("socket", "", "Path to UNIX control socket")
 	jsonOutput := flag.Bool("json", false, "Output in JSON format")
 	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, "SD-LAN CLI v%s (%s, %s)\n\n", version, commit, date)
+		fmt.Fprintf(os.Stderr, "VHAN CLI v%s (%s, %s)\n\n", version, commit, date)
 		fmt.Fprintf(os.Stderr, "Usage: %s [options] <command> [arguments]\n\n", os.Args[0])
 		fmt.Fprintln(os.Stderr, "Commands:")
 		fmt.Fprintln(os.Stderr, "  status      Show daemon status")
@@ -93,7 +93,7 @@ func main() {
 
 // handleVersion shows version information.
 func handleVersion() {
-	fmt.Printf("SD-LAN CLI v%s (%s, %s)\n", version, commit, date)
+	fmt.Printf("VHAN CLI v%s (%s, %s)\n", version, commit, date)
 }
 
 // handleStatus shows the daemon status.
@@ -120,7 +120,7 @@ func handleStatus(client *socket.Client, jsonOutput bool) {
 		return
 	}
 
-	fmt.Println("=== SD-LAN Status ===")
+	fmt.Println("=== VHAN Status ===")
 	fmt.Printf("Running:   %v\n", payload.Running)
 	fmt.Printf("Connected: %v\n", payload.Connected)
 	fmt.Printf("Peers:     %d\n", payload.Peers)

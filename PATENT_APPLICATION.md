@@ -112,7 +112,7 @@
 │                                                                          │
 │  ┌─────────────────────────────────────────────────────────────────┐   │
 │  │                     CLI管理工具                                   │   │
-│  │   $ sd-lan-cli status  | peers | connect | topology | monitor   │   │
+│  │   $ vhan-cli status  | peers | connect | topology | monitor   │   │
 │  └─────────────────────────────────────────────────────────────────┘   │
 │                                                                          │
 └─────────────────────────────────────────────────────────────────────────┘
@@ -346,7 +346,7 @@ ConnectionCache = {
 ┌─────────────────────────────────────────────────────────────────────┐
 │                        客户端节点                                    │
 │  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                   sd-lan-daemon                            │   │
+│  │                   vhan-daemon                            │   │
 │  │  ┌──────────────┐ ┌──────────────┐ ┌──────────────────┐  │   │
 │  │  │ WireGuard   │ │ NAT Traversal│ │ Route Manager    │  │   │
 │  │  │ Manager     │ │ Controller   │ │                  │  │   │
@@ -627,11 +627,11 @@ class PeerState:
 
 
 class SdLanDaemon:
-    def __init__(self, config_path: str = "/etc/sd-lan/config.yaml"):
+    def __init__(self, config_path: str = "/etc/vhan/config.yaml"):
         self.config = self.load_config()
         self.wg = wireguard.WireGuardManager()
         self.peers: Dict[str, PeerState] = {}
-        self.socket_path = "/var/run/sd-lan.sock"
+        self.socket_path = "/var/run/vhan.sock"
         self.running = False
         self.ws = None
         self.AUTO_TRAVERSAL_THRESHOLD = 3
@@ -795,7 +795,7 @@ class SdLanDaemon:
         # 发送打洞包
         for _ in range(10):
             try:
-                sock.sendto(b"SD-LAN-HANDSHAKE", (target_ip, target_port))
+                sock.sendto(b"VHAN-HANDSHAKE", (target_ip, target_port))
             except:
                 pass
             time.sleep(0.5)
@@ -973,7 +973,7 @@ int perform_hole_punch(const char *target_ip, int target_port) {
 
     // 准备打洞包
     timestamp = time(NULL);
-    snprintf(packet, sizeof(packet), "SD-LAN-HANDSHAKE-%ld", timestamp);
+    snprintf(packet, sizeof(packet), "VHAN-HANDSHAKE-%ld", timestamp);
 
     // 目标地址
     target.sin_family = AF_INET;
@@ -1047,7 +1047,7 @@ API_BASE = "http://localhost:51821/api/v1"
 
 @click.group()
 def cli():
-    """SD-LAN - 轻量级虚拟局域网管理工具"""
+    """VHAN - 轻量级虚拟局域网管理工具"""
     pass
 
 
@@ -1059,7 +1059,7 @@ def status():
         data = resp.json()
 
         click.echo("╔════════════════════════════════════╗")
-        click.echo("║       SD-LAN 网络状态              ║")
+        click.echo("║       VHAN 网络状态              ║")
         click.echo("╠════════════════════════════════════╣")
         click.echo(f"║  节点:    {data.get('node_id', 'N/A'):<23}║")
         click.echo(f"║  IP:      {data.get('ip', 'N/A'):<23}║")

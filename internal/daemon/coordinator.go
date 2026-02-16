@@ -1,4 +1,4 @@
-// Package daemon provides the core daemon functionality for SD-LAN.
+// Package daemon provides the core daemon functionality for VHAN.
 //
 // This package handles:
 // - Coordinator communication and registration
@@ -16,10 +16,10 @@ import (
 	"sync"
 	"time"
 
-	"sd-lan/pkg/types"
+	"vhan/pkg/types"
 )
 
-// CoordinatorClient handles communication with the SD-LAN coordinator.
+// CoordinatorClient handles communication with the VHAN coordinator.
 type CoordinatorClient struct {
 	baseURL    string
 	httpClient *http.Client

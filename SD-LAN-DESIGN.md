@@ -1,8 +1,8 @@
-# SD-LAN 设计文档
+# VHAN 设计文档
 
 ## 概述
 
-SD-LAN (Software-Defined Local Area Network) 是一个基于WireGuard的轻量级虚拟局域网解决方案，专为多地点家庭/办公环境设计。
+VHAN (Software-Defined Local Area Network) 是一个基于WireGuard的轻量级虚拟局域网解决方案，专为多地点家庭/办公环境设计。
 
 ### 设计约束
 
@@ -63,10 +63,10 @@ SD-LAN (Software-Defined Local Area Network) 是一个基于WireGuard的轻量�
 │                          └───────────────┘                            │
 │                                                                          │
 │   ┌─────────────────────────────────────────────────────────────────┐ │
-│   │                     CLI Tool (sd-lan-cli)                        │ │
-│   │   $ sd-lan-cli status      # 查看连接状态                       │ │
-│   │   $ sd-lan-cli peers        # 查看节点列表                       │ │
-│   │   $ sd-lan-cli connect 10.10.170.2  # 手动触发连接               │ │
+│   │                     CLI Tool (vhan-cli)                        │ │
+│   │   $ vhan-cli status      # 查看连接状态                       │ │
+│   │   $ vhan-cli peers        # 查看节点列表                       │ │
+│   │   $ vhan-cli connect 10.10.170.2  # 手动触发连接               │ │
 │   └─────────────────────────────────────────────────────────────────┘ │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
@@ -75,9 +75,9 @@ SD-LAN (Software-Defined Local Area Network) 是一个基于WireGuard的轻量�
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│                           SD-LAN Client                                 │
+│                           VHAN Client                                 │
 │  ┌─────────────────────────────────────────────────────────────────┐  │
-│  │                     sd-lan-daemon                                │  │
+│  │                     vhan-daemon                                │  │
 │  │  ┌─────────────────────────────────────────────────────────┐   │  │
 │  │  │              On-Demand Traversal Controller            │   │  │
 │  │  │  (流量拦截 → 按需触发 → 缓存结果 → 超时清理)              │   │  │
@@ -95,7 +95,7 @@ SD-LAN (Software-Defined Local Area Network) 是一个基于WireGuard的轻量�
 │  └────────────────────────────────────────────────────────────────┘  │
 │                                                                          │
 │  ┌─────────────────────────────────────────────────────────────────┐  │
-│  │                     sd-lan-cli (命令行工具)                       │  │
+│  │                     vhan-cli (命令行工具)                       │  │
 │  │  status [peer] | peers | connect <ip> | topology | monitor      │  │
 │  └─────────────────────────────────────────────────────────────────┘  │
 │                                                                          │
@@ -200,7 +200,7 @@ SD-LAN (Software-Defined Local Area Network) 是一个基于WireGuard的轻量�
 ### 项目目录结构
 
 ```
-sd-lan/
+vhan/
 ├── cmd/
 │   ├── daemon/                    # 主守护进程
 │   │   └── main.go
@@ -252,7 +252,7 @@ sd-lan/
 
 ---
 
-## CLI命令行工具 (sd-lan-cli)
+## CLI命令行工具 (vhan-cli)
 
 ### 设计目标
 
@@ -266,40 +266,40 @@ sd-lan/
 
 ```bash
 # 查看全局状态
-sd-lan-cli status                    # 显示总体状态
-sd-lan-cli status --json            # JSON格式输出
+vhan-cli status                    # 显示总体状态
+vhan-cli status --json            # JSON格式输出
 
 # 节点管理
-sd-lan-cli peers                    # 列出所有节点
-sd-lan-cli peers --reachable        # 仅显示可达节点
-sd-lan-cli peer <ip>                # 查看特定节点详情
+vhan-cli peers                    # 列出所有节点
+vhan-cli peers --reachable        # 仅显示可达节点
+vhan-cli peer <ip>                # 查看特定节点详情
 
 # 连接管理
-sd-lan-cli connect <ip>             # 手动触发连接到节点
-sd-lan-cli connect <ip> --force     # 强制重新穿透
-sd-lan-cli disconnect <ip>           # 断开与节点的连接
-sd-lan-cli disconnect all           # 断开所有连接
+vhan-cli connect <ip>             # 手动触发连接到节点
+vhan-cli connect <ip> --force     # 强制重新穿透
+vhan-cli disconnect <ip>           # 断开与节点的连接
+vhan-cli disconnect all           # 断开所有连接
 
 # 网络拓扑
-sd-lan-cli topology                 # 显示网络拓扑图
-sd-lan-cli topology --dot          # Graphviz DOT格式
+vhan-cli topology                 # 显示网络拓扑图
+vhan-cli topology --dot          # Graphviz DOT格式
 
 # 监控模式
-sd-lan-cli monitor                  # 实时监控模式
-sd-lan-cli monitor --interval 5    # 5秒刷新间隔
+vhan-cli monitor                  # 实时监控模式
+vhan-cli monitor --interval 5    # 5秒刷新间隔
 
 # 调试命令
-sd-lan-cli trace <ip>              # traceroute到节点
-sd-lan-cli ping <ip>               # ping节点
-sd-lan-cli bandwidth <ip>          # 测试到节点的带宽
+vhan-cli trace <ip>              # traceroute到节点
+vhan-cli ping <ip>               # ping节点
+vhan-cli bandwidth <ip>          # 测试到节点的带宽
 ```
 
 ### 输出示例
 
 ```bash
-$ sd-lan-cli status
+$ vhan-cli status
 ╔════════════════════════════════════════════════════════════╗
-║                    SD-LAN 网络状态                         ║
+║                    VHAN 网络状态                         ║
 ╠══════════════════════════════════════════════════════════╣
 ║  本机节点:      pc-beijing (10.10.170.1)                 ║
 ║  协调服务器:    已连接 (aliyun-main:51821)                ║
@@ -316,7 +316,7 @@ $ sd-lan-cli status
 ║  └── 当前速率:     12.5 MB/s                             ║
 ╚══════════════════════════════════════════════════════════╝
 
-$ sd-lan-cli peers
+$ vhan-cli peers
 ╔════════════════════════════════════════════════════════════════╗
 ║                    可用节点列表 (3/253)                       ║
 ╠═══════════╦════════════════╦═══════════╦═══════════╦══════════╣
@@ -327,7 +327,7 @@ $ sd-lan-cli peers
 ║  pc-chengdu  ║ 10.10.170.4    ║  ○ 离线   ║  2h前    ║    -     ║
 ╚═══════════╩════════════════╩═══════════╩═══════════╩══════════╝
 
-$ sd-lan-cli topology
+$ vhan-cli topology
                         ┌─────────────────┐
                         │   阿里云协调站    │
                         │   (10.10.170.0) │
@@ -375,7 +375,7 @@ const (
 )
 
 // 守护进程Socket路径
-var daemonSocket = "/var/run/sd-lan.sock"
+var daemonSocket = "/var/run/vhan.sock"
 
 // DaemonClient 与守护进程通信的客户端
 type DaemonClient struct {
@@ -391,7 +391,7 @@ func NewDaemonClient(socketPath string) *DaemonClient {
 func (c *DaemonClient) CallDaemon(command string, args map[string]interface{}) (map[string]interface{}, error) {
 	conn, err := net.Dial("unix", c.socketPath)
 	if err != nil {
-		return nil, fmt.Errorf("无法连接到SD-LAN守护进程: %v", err)
+		return nil, fmt.Errorf("无法连接到VHAN守护进程: %v", err)
 	}
 	defer conn.Close()
 
@@ -420,9 +420,9 @@ func (c *DaemonClient) CallDaemon(command string, args map[string]interface{}) (
 var (
 	jsonOutput bool
 	rootCmd   = &cobra.Command{
-		Use:   "sd-lan-cli",
-		Short: "SD-LAN - 点对点虚拟局域网管理工具",
-		Long:  "SD-LAN CLI - 用于管理SD-LAN虚拟局域网节点",
+		Use:   "vhan-cli",
+		Short: "VHAN - 点对点虚拟局域网管理工具",
+		Long:  "VHAN CLI - 用于管理VHAN虚拟局域网节点",
 	}
 )
 
@@ -450,7 +450,7 @@ var statusCmd = &cobra.Command{
 		relay := int(stats["relay"].(float64))
 
 		fmt.Printf("%s╔════════════════════════════════════════════════════════════╗%s\n", Bold, Reset)
-		fmt.Printf("%s║                    SD-LAN 网络状态                         ║%s\n", Bold, Reset)
+		fmt.Printf("%s║                    VHAN 网络状态                         ║%s\n", Bold, Reset)
 		fmt.Printf("%s╠══════════════════════════════════════════════════════════╣%s\n", Bold, Reset)
 		fmt.Printf("%s║  本机节点:      %s%-31s║%s\n", Bold, Blue, status["node_id"], Reset)
 		fmt.Printf("%s║  协调服务器:    %s%-31s║%s\n", Bold, Yellow, status["coordinator"], Reset)
@@ -605,7 +605,7 @@ var monitorCmd = &cobra.Command{
 		for {
 			status, _ := client.CallDaemon("status", nil)
 			fmt.Printf("\033[2J\033[H") // 清屏
-			fmt.Printf("%sSD-LAN 实时监控 (Ctrl+C 退出)%s\n", Bold, Reset)
+			fmt.Printf("%sVHAN 实时监控 (Ctrl+C 退出)%s\n", Bold, Reset)
 
 			peers := status["peers"].([]interface{})
 			for _, p := range peers {
@@ -975,7 +975,7 @@ func (p *WindowsPlatform) ConfigureFirewall(action string, port int, protocol st
 	}
 
 	cmd := exec.Command("netsh", "advfirewall", "firewall", "add", "rule",
-		fmt.Sprintf("name=SD-LAN-%d", port),
+		fmt.Sprintf("name=VHAN-%d", port),
 		"dir=in",
 		fmt.Sprintf("action=%s", actionName),
 		fmt.Sprintf("protocol=%s", protocolName),
@@ -1082,7 +1082,7 @@ import (
 
 // GetSocketPath 获取守护进程Socket路径
 func GetSocketPath() string {
-	return "/var/run/sd-lan.sock"
+	return "/var/run/vhan.sock"
 }
 
 // IsWindowsNamedPipe 判断是否为Windows命名管道
@@ -1109,7 +1109,7 @@ import (
 
 // GetSocketPath 获取守护进程Socket路径 (Windows命名管道)
 func GetSocketPath() string {
-	return `\\.\pipe\sd-lan`
+	return `\\.\pipe\vhan`
 }
 
 // IsWindowsNamedPipe 判断是否为Windows命名管道
@@ -1537,7 +1537,7 @@ func (c *PortForwardChecker) RegisterAsPortForward(publicPort int) error {
 ```yaml
 # 端口转发配置模板
 router_port_forwarding:
-  description: "SD-LAN 节点端口转发配置指南"
+  description: "VHAN 节点端口转发配置指南"
 
   # 通用配置
   protocol: "UDP"
@@ -1739,7 +1739,7 @@ func GetPriority(natType string) ConnectionPriority {
 #### 7.1 端口转发节点配置
 
 ```yaml
-# /etc/sd-lan/config.yaml (端口转发节点)
+# /etc/vhan/config.yaml (端口转发节点)
 
 node_id: "pc-office"
 alias_ip: "10.10.170.5"
@@ -2307,7 +2307,7 @@ func (m *MTUAutoConfig) DiagnoseMTUIssues() *Diagnosis {
 #### 3.1 配置文件
 
 ```yaml
-# /etc/sd-lan/mtu.yaml
+# /etc/vhan/mtu.yaml
 
 # MTU配置
 mtu:
@@ -2638,7 +2638,7 @@ async def broadcast_peer_update():
 |------|------|
 | 节点数 ≤ 3 | 启动时自动穿透所有对等节点 |
 | 节点数 > 3 | 仅在有流量需求时触发穿透 |
-| 手动触发 | 用户执行 `sd-lan-cli connect <ip>` |
+| 手动触发 | 用户执行 `vhan-cli connect <ip>` |
 | 首次访问 | iptables拦截到目标IP的流量 |
 
 ##### 状态缓存
@@ -2756,7 +2756,7 @@ func (p *HolePuncher) Punch(targetIP string, targetPort int) error {
 
 	// 构建打洞包
 	timestamp := time.Now().Unix()
-	packet := fmt.Sprintf("SD-LAN-HANDSHAKE-%d", timestamp)
+	packet := fmt.Sprintf("VHAN-HANDSHAKE-%d", timestamp)
 
 	for i := 0; i < p.count; i++ {
 		n, err := p.conn.WriteToUDP([]byte(packet), targetAddr)
@@ -2792,7 +2792,7 @@ func (p *HolePuncher) StartKeepalive(targetIP string, targetPort int) {
 	ticker := time.NewTicker(p.keepalive)
 	defer ticker.Stop()
 
-	packet := []byte("SD-LAN-KEEPALIVE")
+	packet := []byte("VHAN-KEEPALIVE")
 	addr := &net.UDPAddr{
 		IP:   net.ParseIP(targetIP),
 		Port: targetPort,
@@ -3647,10 +3647,10 @@ def is_ip_allocated(ip: str) -> bool:
 #### IPAM CLI工具
 
 ```bash
-# sd-lan-ipam - IP地址管理CLI
+# vhan-ipam - IP地址管理CLI
 
 # 查看子网信息
-$ sd-lan-ipam subnet
+$ vhan-ipam subnet
 Subnet:        10.10.170.0/24
 CIDR:          24
 Total IPs:     256
@@ -3660,7 +3660,7 @@ Max Nodes:     253
 Coordinator:   10.10.170.254
 
 # 列出已分配的IP
-$ sd-lan-ipam list
+$ vhan-ipam list
 Allocated:
   pc-beijing   -> 10.10.170.1
   pc-shanghai  -> 10.10.170.2
@@ -3670,7 +3670,7 @@ Reserved:
   10.10.170.254  (coordinator)
 
 # 列出可用IP
-$ sd-lan-ipam available
+$ vhan-ipam available
 Available IPs:
   10.10.170.4
   10.10.170.5
@@ -3678,41 +3678,41 @@ Available IPs:
   10.10.170.253
 
 # 为节点分配IP
-$ sd-lan-ipam allocate pc-chengdu
+$ vhan-ipam allocate pc-chengdu
 Allocated: 10.10.170.4
 
-$ sd-lan-ipam allocate pc-chengdu --ip 10.10.170.10
+$ vhan-ipam allocate pc-chengdu --ip 10.10.170.10
 Allocated: 10.10.170.10
 
 # 释放节点IP
-$ sd-lan-ipam release pc-chengdu
+$ vhan-ipam release pc-chengdu
 Released: 10.10.170.4
 
 # 批量分配
-$ sd-lan-ipam batch-assign pc-1 pc-2 pc-3 pc-4
+$ vhan-ipam batch-assign pc-1 pc-2 pc-3 pc-4
 pc-1: 10.10.170.4
 pc-2: 10.10.170.5
 pc-3: 10.10.170.6
 pc-4: 10.10.170.7
 
 # 查询IP信息
-$ sd-lan-ipam info 10.10.170.2
+$ vhan-ipam info 10.10.170.2
 IP:           10.10.170.2
 Node:         pc-shanghai
 Status:       allocated
 Last Seen:    2024-01-15 10:30:00
 
 # 配置子网 (需要admin)
-$ sd-lan-ipam subnet-set 10.10.0.0/16 --coordinator-ip 10.10.0.254
+$ vhan-ipam subnet-set 10.10.0.0/16 --coordinator-ip 10.10.0.254
 New subnet:   10.10.0.0/16
 Max nodes:    65533
 
 # 检查IP冲突
-$ sd-lan-ipam check 10.10.170.100
+$ vhan-ipam check 10.10.170.100
 Available: yes
 
 # 扩展子网 (保留现有分配)
-$ sd-lan-ipam expand 10.10.0.0/16
+$ vhan-ipam expand 10.10.0.0/16
 Expanding from /24 to /16...
 Preserving existing allocations...
 Done. Max nodes: 65533
@@ -3789,8 +3789,8 @@ func (c *IPAMClient) post(endpoint string, data map[string]interface{}) (APIResp
 }
 
 var rootCmd = &cobra.Command{
-	Use:   "sd-lan-ipam",
-	Short: "SD-LAN IP地址管理工具",
+	Use:   "vhan-ipam",
+	Short: "VHAN IP地址管理工具",
 	PersistentPreRun: func(cmd *cobra.Command, args []string) {
 		if coordinatorURL == "" {
 			fmt.Println("错误: 请使用 --coordinator 指定协调服务器地址")
@@ -4042,7 +4042,7 @@ coordinator:
 # IPAM配置
 ipam:
   auto_allocation: true        # 自动分配IP
-  reservation_file: "/etc/sd-lan/ip-reservations.yaml"
+  reservation_file: "/etc/vhan/ip-reservations.yaml"
 
 # 转发配置 (可选)
 relay:
@@ -4052,7 +4052,7 @@ relay:
 ```
 
 ```yaml
-# /etc/sd-lan/ip-reservations.yaml
+# /etc/vhan/ip-reservations.yaml
 # IP地址预留配置
 
 reservations:
@@ -4077,7 +4077,7 @@ reservations:
 ### 客户端配置示例
 
 ```yaml
-# /etc/sd-lan/config.yaml
+# /etc/vhan/config.yaml
 
 # 节点配置
 node_id: "pc-beijing"
@@ -4114,7 +4114,7 @@ ipam:
 ```bash
 # 使用iptables/netfilter拦截目标流量
 
-# 1. 拦截发往SD-LAN网段的数据包
+# 1. 拦截发往VHAN网段的数据包
 iptables -t mangle -A PREROUTING -d 10.10.170.0/24 -j SDLAN_TRAFFIC
 
 # 2. 使用conntrack追踪连接
@@ -4146,7 +4146,7 @@ type Interceptor struct {
 // NewInterceptor 创建流量拦截器
 func NewInterceptor(subnet, localIP string) *Interceptor {
 	return &Interceptor{
-		hookScript: "/etc/sd-lan/traffic-hook.sh",
+		hookScript: "/etc/vhan/traffic-hook.sh",
 		localIP:    localIP,
 		subnet:     subnet,
 	}
@@ -4155,14 +4155,14 @@ func NewInterceptor(subnet, localIP string) *Interceptor {
 // InstallHook 安装流量拦截钩子
 func (i *Interceptor) InstallHook() error {
 	script := fmt.Sprintf(`#!/bin/bash
-# SD-LAN 流量拦截钩子
+# VHAN 流量拦截钩子
 
 # 获取目标IP地址
 conntrack -L -p udp --dport 51820 -o json 2>/dev/null | \\
     jq -r '.[].orig.[0].dst' | while read DST_IP; do
         if [ -n "$DST_IP" ]; then
             # 触发穿透
-            /usr/local/bin/sd-lan-trigger "$DST_IP"
+            /usr/local/bin/vhan-trigger "$DST_IP"
         fi
     done
 `)
@@ -4429,12 +4429,12 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"sd-lan/internal/config"
-	"sd-lan/internal/ipam"
-	"sd-lan/internal/nat"
-	"sd-lan/internal/route"
-	"sd-lan/internal/traffic"
-	"sd-lan/internal/wireguard"
+	"vhan/internal/config"
+	"vhan/internal/ipam"
+	"vhan/internal/nat"
+	"vhan/internal/route"
+	"vhan/internal/traffic"
+	"vhan/internal/wireguard"
 )
 
 // ConnectionStatus 连接状态
@@ -4461,7 +4461,7 @@ type PeerState struct {
 	BytesReceived int64
 }
 
-// Daemon SD-LAN守护进程
+// Daemon VHAN守护进程
 type Daemon struct {
 	config        config.Config
 	wgManager     *wireguard.Manager
@@ -4510,7 +4510,7 @@ func NewDaemon(cfg config.Config) (*Daemon, error) {
 		trafficMgr:   trafficMgr,
 		natDetector:  natDetector,
 		peers:       make(map[string]*PeerState),
-		socketPath:  "/var/run/sd-lan.sock",
+		socketPath:  "/var/run/vhan.sock",
 		startTime:   time.Now(),
 	}, nil
 }
@@ -4554,7 +4554,7 @@ func (d *Daemon) Start() error {
 
 // Stop 停止守护进程
 func (d *Daemon) Stop() {
-	log.Println("正在停止SD-LAN守护进程...")
+	log.Println("正在停止VHAN守护进程...")
 	d.running = false
 
 	d.wsMu.Lock()
@@ -4567,7 +4567,7 @@ func (d *Daemon) Stop() {
 		d.listener.Close()
 	}
 
-	log.Println("SD-LAN守护进程已停止")
+	log.Println("VHAN守护进程已停止")
 }
 
 // initWireGuard 初始化WireGuard
@@ -4581,7 +4581,7 @@ func (d *Daemon) initWireGuard() error {
 	}
 
 	// 保存私钥
-	os.WriteFile("/etc/sd-lan/privatekey", []byte(privateKey), 0600)
+	os.WriteFile("/etc/vhan/privatekey", []byte(privateKey), 0600)
 
 	// 创建接口
 	if err := d.wgManager.CreateInterface(privateKey, d.config.WireGuard.ListenPort); err != nil {
@@ -4951,7 +4951,7 @@ func (d *Daemon) measureLatency(ip string) int {
 
 func main() {
 	// 解析命令行参数
-	cfgPath := flag.String("config", "/etc/sd-lan/config.yaml", "配置文件路径")
+	cfgPath := flag.String("config", "/etc/vhan/config.yaml", "配置文件路径")
 	debug := flag.Bool("debug", false, "调试模式")
 	flag.Parse()
 
@@ -4982,10 +4982,10 @@ func main() {
 
 ## 配置文件
 
-### 节点配置文件 (`/etc/sd-lan/config.yaml`)
+### 节点配置文件 (`/etc/vhan/config.yaml`)
 
 ```yaml
-# SD-LAN 节点配置
+# VHAN 节点配置
 
 # 节点标识
 node_id: "pc-beijing"          # 唯一节点ID
@@ -5019,7 +5019,7 @@ nat_traversal:
 # 日志配置
 logging:
   level: "INFO"                # DEBUG/INFO/WARNING/ERROR
-  file: "/var/log/sd-lan.log"
+  file: "/var/log/vhan.log"
   max_size: "10M"              # 日志文件大小限制
   backup_count: 3              # 保留的旧日志数量
 
@@ -5057,7 +5057,7 @@ security:
 # 日志配置
 logging:
   level: "INFO"
-  access_log: "/var/log/sd-lan-coord-access.log"
+  access_log: "/var/log/vhan-coord-access.log"
 ```
 
 ---
@@ -5150,7 +5150,7 @@ class CloudRelay:
 ### 2. 访问控制
 
 ```yaml
-# /etc/sd-lan/access_control.yaml
+# /etc/vhan/access_control.yaml
 
 # 允许的节点
 allowed_peers:
@@ -5164,7 +5164,7 @@ allowed_peers:
 # 网络隔离
 network_isolation:
   enabled: true
-  block_external_traffic: true  # 阻止非SD-LAN流量
+  block_external_traffic: true  # 阻止非VHAN流量
 
 # 流量限制
 rate_limits:
@@ -5275,17 +5275,17 @@ apt update
 apt install -y python3 python3-pip python3-uvicorn nginx
 
 # 2. 部署协调服务器
-mkdir -p /opt/sd-lan-coordinator
-cd /opt/sd-lan-coordinator
+mkdir -p /opt/vhan-coordinator
+cd /opt/vhan-coordinator
 
 # 克隆或复制服务器代码
-git clone https://github.com/yourusername/sd-lan.git
+git clone https://github.com/yourusername/vhan.git
 
 # 安装Python依赖
 pip install -r requirements.txt
 
 # 配置Nginx反向代理
-cat > /etc/nginx/sites-available/sd-lan << EOF
+cat > /etc/nginx/sites-available/vhan << EOF
 server {
     listen 80;
     server_name your-domain.com;
@@ -5300,12 +5300,12 @@ server {
 }
 EOF
 
-ln -s /etc/nginx/sites-available/sd-lan /etc/nginx/sites-enabled/
+ln -s /etc/nginx/sites-available/vhan /etc/nginx/sites-enabled/
 nginx -t && systemctl reload nginx
 
 # 3. 启动协调服务器
-systemctl start sd-lan-coordinator
-systemctl enable sd-lan-coordinator
+systemctl start vhan-coordinator
+systemctl enable vhan-coordinator
 ```
 
 ### 2. 客户端部署
@@ -5314,25 +5314,25 @@ systemctl enable sd-lan-coordinator
 # 1. 安装WireGuard工具
 apt install -y wireguard wireguard-tools
 
-# 2. 下载预编译的SD-LAN客户端
-wget https://github.com/yourusername/sd-lan/releases/latest/download/sd-lan-linux-amd64.tar.gz
-tar -xzf sd-lan-linux-amd64.tar.gz
-mv sd-lan-cli /usr/local/bin/
-mv sd-lan-daemon /usr/local/bin/
-chmod +x /usr/local/bin/sd-lan-*
+# 2. 下载预编译的VHAN客户端
+wget https://github.com/yourusername/vhan/releases/latest/download/vhan-linux-amd64.tar.gz
+tar -xzf vhan-linux-amd64.tar.gz
+mv vhan-cli /usr/local/bin/
+mv vhan-daemon /usr/local/bin/
+chmod +x /usr/local/bin/vhan-*
 
 # 或者从源码编译
-git clone https://github.com/yourusername/sd-lan.git
-cd sd-lan/cpp
+git clone https://github.com/yourusername/vhan.git
+cd vhan/cpp
 cmake . -DUSE_BACKEND=OPENCL && make -j$(nproc)
 # 或者编译纯Go版本
 cd go
-go build -o sd-lan-daemon ./cmd/daemon
-go build -o sd-lan-cli ./cmd/cli
+go build -o vhan-daemon ./cmd/daemon
+go build -o vhan-cli ./cmd/cli
 
 # 3. 配置
-mkdir -p /etc/sd-lan
-cat > /etc/sd-lan/config.yaml << EOF
+mkdir -p /etc/vhan
+cat > /etc/vhan/config.yaml << EOF
 node_id: "pc-beijing"
 alias_ip: "10.10.170.1"
 subnet: "10.10.170.0/24"
@@ -5344,13 +5344,13 @@ wireguard:
 EOF
 
 # 4. 启动守护进程
-cp sd-lan-daemon.service /etc/systemd/system/
+cp vhan-daemon.service /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable sd-lan-daemon
-systemctl start sd-lan-daemon
+systemctl enable vhan-daemon
+systemctl start vhan-daemon
 
 # 5. 验证
-sd-lan-cli status
+vhan-cli status
 wg show
 ip addr show wg0
 ```
@@ -5358,24 +5358,24 @@ ip addr show wg0
 ### 3. Systemd服务文件
 
 ```ini
-# /etc/systemd/system/sd-lan-daemon.service
+# /etc/systemd/system/vhan-daemon.service
 
 [Unit]
-Description=SD-LAN Daemon
+Description=VHAN Daemon
 After=network.target wireguard.service
 Wants=network.target
 
 [Service]
 Type=simple
 User=root
-ExecStart=/usr/local/bin/sd-lan-daemon -config /etc/sd-lan/config.yaml
+ExecStart=/usr/local/bin/vhan-daemon -config /etc/vhan/config.yaml
 Restart=always
 RestartSec=10
 
 # 日志
 StandardOutput=journal
 StandardError=journal
-SyslogIdentifier=sd-lan
+SyslogIdentifier=vhan
 
 # 资源限制
 LimitNOFILE=65536
@@ -5405,30 +5405,30 @@ pacman -S wireguard-tools
 # 使用Homebrew安装
 brew install wireguard-tools
 
-# 下载SD-LAN客户端
-wget https://github.com/yourusername/sd-lan/releases/latest/download/sd-lan-darwin-amd64.tar.gz
-tar -xzf sd-lan-darwin-amd64.tar.gz
-mv sd-lan-cli /usr/local/bin/
-mv sd-lan-daemon /usr/local/bin/
+# 下载VHAN客户端
+wget https://github.com/yourusername/vhan/releases/latest/download/vhan-darwin-amd64.tar.gz
+tar -xzf vhan-darwin-amd64.tar.gz
+mv vhan-cli /usr/local/bin/
+mv vhan-daemon /usr/local/bin/
 
 # 启动守护进程 (使用launchd)
-cp sd-lan-daemon.plist /Library/LaunchDaemons/
-launchctl load /Library/LaunchDaemons/sd-lan-daemon.plist
+cp vhan-daemon.plist /Library/LaunchDaemons/
+launchctl load /Library/LaunchDaemons/vhan-daemon.plist
 ```
 
 #### Windows
 
 ```powershell
-# 下载SD-LAN客户端
-Invoke-WebRequest -Uri "https://github.com/yourusername/sd-lan/releases/latest/download/sd-lan-windows-amd64.zip" -OutFile "sd-lan.zip"
-Expand-Archive -Path "sd-lan.zip" -DestinationPath "C:\Program Files\SD-LAN"
+# 下载VHAN客户端
+Invoke-WebRequest -Uri "https://github.com/yourusername/vhan/releases/latest/download/vhan-windows-amd64.zip" -OutFile "vhan.zip"
+Expand-Archive -Path "vhan.zip" -DestinationPath "C:\Program Files\VHAN"
 
 # 安装WireGuard服务 (可选，使用wireguard-go)
 # 下载wireguard-go: https://git.zx2c4.com/wireguard-go/about/
 
-# 安装SD-LAN服务
-sc.exe create sd-lan binPath= "C:\Program Files\SD-LAN\sd-lan-daemon.exe -config C:\Program Files\SD-LAN\config.yaml"
-sc.exe start sd-lan
+# 安装VHAN服务
+sc.exe create vhan binPath= "C:\Program Files\VHAN\vhan-daemon.exe -config C:\Program Files\VHAN\config.yaml"
+sc.exe start vhan
 ```
 
 ---
@@ -5447,7 +5447,7 @@ ss -ulnp | grep 51820
 iptables -L -n | grep 51820
 
 # 检查日志
-journalctl -u sd-lan-daemon -n 100
+journalctl -u vhan-daemon -n 100
 
 # 测试连通性
 nc -uzv your-server 51820
@@ -5486,13 +5486,13 @@ wg show wg0
 
 ```bash
 # 实时查看日志
-tail -f /var/log/sd-lan.log
+tail -f /var/log/vhan.log
 
 # 查看错误日志
-grep -i error /var/log/sd-lan.log
+grep -i error /var/log/vhan.log
 
 # 查看特定节点的日志
-grep "pc-shanghai" /var/log/sd-lan.log
+grep "pc-shanghai" /var/log/vhan.log
 ```
 
 ---

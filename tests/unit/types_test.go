@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"sd-lan/pkg/types"
+	"vhan/pkg/types"
 )
 
 // =============================================
