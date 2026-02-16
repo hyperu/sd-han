@@ -1,0 +1,40 @@
+[Unit]
+Description=SD-HAN Coordinator Server - Peer Discovery Service
+Documentation=https://github.com/your-org/sd-han
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/sd-han/coordinator/main.py
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=5
+User=sd-han
+Group=sd-han
+WorkingDirectory=/opt/sd-han
+
+# Environment variables
+Environment=SD-HAN_CONFIG=/etc/sd-han/coordinator.yaml
+Environment=SD-HAN_DB_PATH=/var/lib/sd-han/coordinator.db
+Environment=SD-HAN_SUBNET=10.10.170.0/24
+Environment=SD-HAN_LISTEN_HOST=0.0.0.0
+Environment=SD-HAN_LISTEN_PORT=51821
+
+# Security hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/sd-han /var/log/sd-han /opt/sd-han
+
+# Resource limits
+LimitNOFILE=65536
+LimitNPROC=4096
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sd-han-coordinator
+
+[Install]
+WantedBy=multi-user.target

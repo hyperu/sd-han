@@ -1,6 +1,6 @@
-# VHAN Test Environment
+# SD-HAN Test Environment
 
-This directory contains the test environment for VHAN development.
+This directory contains the test environment for SD-HAN development.
 
 ## Overview
 
@@ -101,8 +101,8 @@ go test ./tests/unit/...
 Add Python/Shell scripts to test specific scenarios:
 ```bash
 # Example: Test P2P connection
-docker-compose exec client-a /bin/sh -c "vhan-cli status"
-docker-compose exec client-b /bin/sh -c "vhan-cli peers"
+docker-compose exec client-a /bin/sh -c "sd-han-cli status"
+docker-compose exec client-b /bin/sh -c "sd-han-cli peers"
 ```
 
 ## Network Topology
@@ -145,7 +145,7 @@ docker-compose build --no-cache
 ### Connectivity Issues
 ```bash
 # Verify networks exist
-docker network ls | grep vhan
+docker network ls | grep sd-han
 
 # Check firewall rules
 docker-compose exec client-a iptables -L -n

@@ -1,10 +1,10 @@
-# VHAN User Guide
+# SD-HAN User Guide
 
-This guide covers using VHAN after deployment.
+This guide covers using SD-HAN after deployment.
 
 ## Connection Modes
 
-VHAN supports two connection modes:
+SD-HAN supports two connection modes:
 
 | Mode | Coordinator Required? | Description |
 |------|---------------------|-------------|
@@ -15,24 +15,24 @@ VHAN supports two connection modes:
 
 ## Quick Start (Coordinator Mode)
 
-### 1. Install VHAN
+### 1. Install SD-HAN
 
 ```bash
 # Download binary
-wget https://github.com/your-org/vhan/releases/download/v1.2.0/vhan-linux-amd64.tar.gz
-tar -xzf vhan-linux-amd64.tar.gz
-sudo mv vhan-daemon vhan-cli vhan-p2p /usr/local/bin/
+wget https://github.com/your-org/sd-han/releases/download/v1.2.0/sd-han-linux-amd64.tar.gz
+tar -xzf sd-han-linux-amd64.tar.gz
+sudo mv sd-han-daemon sd-han-cli sd-han-p2p /usr/local/bin/
 
 # Or build from source
-git clone https://github.com/your-org/vhan.git
-cd vhan
+git clone https://github.com/your-org/sd-han.git
+cd sd-han
 make build
 sudo make install
 ```
 
 ### 2. Configure Node
 
-Edit `/etc/vhan/config.yaml`:
+Edit `/etc/sd-han/config.yaml`:
 
 ```yaml
 node_id: "beijing-office"
@@ -50,21 +50,21 @@ wireguard:
 
 ```bash
 # Manual start
-sudo vhan-daemon -config /etc/vhan/config.yaml
+sudo sd-han-daemon -config /etc/sd-han/config.yaml
 
 # Or via systemd
-sudo systemctl start vhan-daemon
+sudo systemctl start sd-han-daemon
 ```
 
 ### 4. Check Status
 
 ```bash
-vhan-cli status
+sd-han-cli status
 ```
 
 Output:
 ```
-=== VHAN Status ===
+=== SD-HAN Status ===
 Running:   true
 Connected: false
 Peers:     0
@@ -99,7 +99,7 @@ Both peers must know each other's public IP and port. Use STUN to discover:
 
 ```bash
 # Discover your public IP and port
-vhan-p2p discover -port 51820
+sd-han-p2p discover -port 51820
 ```
 
 Output:
@@ -123,13 +123,13 @@ Share your public IP:port with your peer through any channel (email, chat, phone
 **Peer A (Listener Mode):**
 ```bash
 # Start listening for incoming P2P connection
-vhan-p2p listen -id office-beijing -port 51820
+sd-han-p2p listen -id office-beijing -port 51820
 ```
 
 **Peer B (Connector Mode):**
 ```bash
 # Connect to Peer A (using their IP:port from Step 1)
-vhan-p2p connect -id office-shanghai \
+sd-han-p2p connect -id office-shanghai \
     -peer office-beijing \
     -host 203.0.113.50 \
     -port 12345
@@ -139,16 +139,16 @@ vhan-p2p connect -id office-shanghai \
 
 ```bash
 # Discover public IP and port
-vhan-p2p discover -port 51820
+sd-han-p2p discover -port 51820
 
 # Listen for incoming connections
-vhan-p2p listen -id mynode -port 51820
+sd-han-p2p listen -id mynode -port 51820
 
 # Connect to a peer
-vhan-p2p connect -id mynode -peer othernode -host 203.0.113.50 -port 51820
+sd-han-p2p connect -id mynode -peer othernode -host 203.0.113.50 -port 51820
 
 # With debug logging
-vhan-p2p -debug connect ...
+sd-han-p2p -debug connect ...
 ```
 
 ### NAT Compatibility for P2P
@@ -171,8 +171,8 @@ vhan-p2p -debug connect ...
 Show daemon status:
 
 ```bash
-vhan-cli status
-vhan-cli -json status  # JSON output
+sd-han-cli status
+sd-han-cli -json status  # JSON output
 ```
 
 Output includes:
@@ -186,7 +186,7 @@ Output includes:
 List connected peers:
 
 ```bash
-vhan-cli peers
+sd-han-cli peers
 ```
 
 Output:
@@ -203,7 +203,7 @@ hongkong-1   10.10.170.3   relay     45ms     ↑256 KiB ↓512 KiB
 Connect to a specific peer:
 
 ```bash
-vhan-cli connect shanghai-office
+sd-han-cli connect shanghai-office
 ```
 
 ### Disconnect
@@ -211,7 +211,7 @@ vhan-cli connect shanghai-office
 Disconnect from a peer:
 
 ```bash
-vhan-cli disconnect shanghai-office
+sd-han-cli disconnect shanghai-office
 ```
 
 ### Config
@@ -219,7 +219,7 @@ vhan-cli disconnect shanghai-office
 Show current configuration:
 
 ```bash
-vhan-cli config
+sd-han-cli config
 ```
 
 ### Stats
@@ -227,7 +227,7 @@ vhan-cli config
 Show traffic statistics:
 
 ```bash
-vhan-cli stats
+sd-han-cli stats
 ```
 
 Output:
@@ -242,7 +242,7 @@ Total Received: 32.45 MiB
 Show NAT type detection:
 
 ```bash
-vhan-cli nat
+sd-han-cli nat
 ```
 
 ### Version
@@ -250,7 +250,7 @@ vhan-cli nat
 Show version:
 
 ```bash
-vhan-cli version
+sd-han-cli version
 ```
 
 ## Configuration File
@@ -309,8 +309,8 @@ Common STUN servers:
 | Twilio | global.stun.twilio.com:3478 |
 
 Environment variables:
-- `VHAN_STUN_SERVERS` - Comma-separated list of STUN servers
-- `VHAN_STUN_TIMEOUT` - Timeout in seconds
+- `SD-HAN_STUN_SERVERS` - Comma-separated list of STUN servers
+- `SD-HAN_STUN_TIMEOUT` - Timeout in seconds
 
 ### MTU Settings
 
@@ -332,7 +332,7 @@ Mode options:
 ```yaml
 logging:
   level: "info"                     # debug, info, warn, error
-  file: "/var/log/vhan/daemon.log"
+  file: "/var/log/sd-han/daemon.log"
   max_size: "10M"
   backup_count: 3
 ```
@@ -348,7 +348,7 @@ safety:
 
 ## NAT Types
 
-VHAN detects four NAT types:
+SD-HAN detects four NAT types:
 
 | NAT Type | P2P Possible? | Description |
 |----------|---------------|-------------|
@@ -406,7 +406,7 @@ nat_traversal:
 
 ### Remote Access
 
-Use VHAN to access home network resources:
+Use SD-HAN to access home network resources:
 
 ```bash
 # From remote node
@@ -424,21 +424,21 @@ mount -t cifs //10.10.170.1/share /mnt/home
 ### Check if Daemon is Running
 
 ```bash
-vhan-cli status
+sd-han-cli status
 # Look for "Running: true"
 
 # Or check systemd
-systemctl status vhan-daemon
+systemctl status sd-han-daemon
 ```
 
 ### View Logs
 
 ```bash
 # View daemon logs
-sudo journalctl -u vhan-daemon -f
+sudo journalctl -u sd-han-daemon -f
 
 # Or from log file
-tail -f /var/log/vhan/daemon.log
+tail -f /var/log/sd-han/daemon.log
 ```
 
 ### Debug Mode
@@ -453,7 +453,7 @@ logging:
 Then restart daemon:
 
 ```bash
-sudo systemctl restart vhan-daemon
+sudo systemctl restart sd-han-daemon
 ```
 
 ### Common Issues
@@ -482,7 +482,7 @@ sudo systemctl restart vhan-daemon
 
 1. Verify time is synchronized on both nodes
 2. Check WireGuard keys are valid
-3. Restart daemon: `sudo systemctl restart vhan-daemon`
+3. Restart daemon: `sudo systemctl restart sd-han-daemon`
 
 ### Test Connectivity
 
@@ -520,10 +520,10 @@ The CLI uses a UNIX socket. Restrict access:
 
 ```bash
 # Set socket permissions
-sudo chmod 660 /var/run/vhan/vhan.sock
+sudo chmod 660 /var/run/sd-han/sd-han.sock
 
 # Allow only admin group
-sudo chown root:admin /var/run/vhan/vhan.sock
+sudo chown root:admin /var/run/sd-han/sd-han.sock
 ```
 
 ### 3. Use TLS for Coordinator
@@ -549,10 +549,10 @@ sudo ufw default deny incoming
 
 ```bash
 # Generate new keys
-sudo vhan-daemon -regenerate-keys
+sudo sd-han-daemon -regenerate-keys
 
 # Restart daemon
-sudo systemctl restart vhan-daemon
+sudo systemctl restart sd-han-daemon
 ```
 
 ## Performance Tips
@@ -617,18 +617,18 @@ routes:
 ### Commands Reference
 
 ```bash
-vhan-cli help     # Show CLI help
-vhan-cli -h      # Show flag help
+sd-han-cli help     # Show CLI help
+sd-han-cli -h      # Show flag help
 ```
 
 ### Logs
 
 ```bash
 # Daemon logs
-journalctl -u vhan-daemon -f
+journalctl -u sd-han-daemon -f
 
 # Debug mode
-vhan-daemon -config /etc/vhan/config.yaml -debug
+sd-han-daemon -config /etc/sd-han/config.yaml -debug
 ```
 
 ### Report Issues
@@ -636,15 +636,15 @@ vhan-daemon -config /etc/vhan/config.yaml -debug
 When reporting issues, include:
 
 1. OS version: `uname -a`
-2. VHAN version: `vhan-cli version`
-3. Config (sanitized): `vhan-cli config`
+2. SD-HAN version: `sd-han-cli version`
+3. Config (sanitized): `sd-han-cli config`
 4. Logs: Relevant log excerpts
 5. Network diagram (optional)
 
 ```bash
 # Gather debug info
 uname -a >> debug.txt
-vhan-cli version >> debug.txt
-vhan-cli config >> debug.txt
-journalctl -u vhan-daemon --since "1 hour ago" >> debug.txt
+sd-han-cli version >> debug.txt
+sd-han-cli config >> debug.txt
+journalctl -u sd-han-daemon --since "1 hour ago" >> debug.txt
 ```

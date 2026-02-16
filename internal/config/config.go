@@ -1,4 +1,4 @@
-// Package config provides configuration loading and validation for VHAN.
+// Package config provides configuration loading and validation for SD-HAN.
 //
 // This package handles loading configuration from YAML files, applying environment
 // variable overrides, and validating the configuration.
@@ -12,7 +12,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"vhan/pkg/types"
+	"sd-han/pkg/types"
 )
 
 // DefaultConfig returns the default configuration.
@@ -47,7 +47,7 @@ func DefaultConfig() *types.Config {
 		},
 		Logging: types.LoggingCfg{
 			Level:       "info",
-			File:        "/var/log/vhan/daemon.log",
+			File:        "/var/log/sd-han/daemon.log",
 			MaxSize:     "10M",
 			BackupCount: 3,
 		},
@@ -92,51 +92,51 @@ func Load(path string) (*types.Config, error) {
 // applyEnvOverrides applies environment variable overrides to the configuration.
 func applyEnvOverrides(cfg *types.Config) {
 	// Node ID
-	if v := os.Getenv("VHAN_NODE_ID"); v != "" {
+	if v := os.Getenv("SD-HAN_NODE_ID"); v != "" {
 		cfg.NodeID = v
 	}
 
 	// Alias IP
-	if v := os.Getenv("VHAN_ALIAS_IP"); v != "" {
+	if v := os.Getenv("SD-HAN_ALIAS_IP"); v != "" {
 		cfg.AliasIP = v
 	}
 
 	// Subnet
-	if v := os.Getenv("VHAN_SUBNET"); v != "" {
+	if v := os.Getenv("SD-HAN_SUBNET"); v != "" {
 		cfg.Subnet = v
 	}
 
 	// Coordinator URL
-	if v := os.Getenv("VHAN_COORDINATOR_URL"); v != "" {
+	if v := os.Getenv("SD-HAN_COORDINATOR_URL"); v != "" {
 		cfg.Coordinator.URL = v
 	}
 
 	// Coordinator heartbeat interval
-	if v := os.Getenv("VHAN_COORDINATOR_HEARTBEAT"); v != "" {
+	if v := os.Getenv("SD-HAN_COORDINATOR_HEARTBEAT"); v != "" {
 		if i, err := strconv.Atoi(v); err == nil {
 			cfg.Coordinator.HeartbeatInterval = i
 		}
 	}
 
 	// WireGuard listen port
-	if v := os.Getenv("VHAN_WG_LISTEN_PORT"); v != "" {
+	if v := os.Getenv("SD-HAN_WG_LISTEN_PORT"); v != "" {
 		if i, err := strconv.Atoi(v); err == nil {
 			cfg.WireGuard.ListenPort = i
 		}
 	}
 
 	// WireGuard interface
-	if v := os.Getenv("VHAN_WG_INTERFACE"); v != "" {
+	if v := os.Getenv("SD-HAN_WG_INTERFACE"); v != "" {
 		cfg.WireGuard.Interface = v
 	}
 
 	// NAT traversal enabled
-	if v := os.Getenv("VHAN_NAT_ENABLED"); v != "" {
+	if v := os.Getenv("SD-HAN_NAT_ENABLED"); v != "" {
 		cfg.NAT.Enabled = strings.ToLower(v) == "true"
 	}
 
 	// STUN servers (comma-separated)
-	if v := os.Getenv("VHAN_STUN_SERVERS"); v != "" {
+	if v := os.Getenv("SD-HAN_STUN_SERVERS"); v != "" {
 		servers := strings.Split(v, ",")
 		for i := range servers {
 			servers[i] = strings.TrimSpace(servers[i])
@@ -145,19 +145,19 @@ func applyEnvOverrides(cfg *types.Config) {
 	}
 
 	// STUN timeout
-	if v := os.Getenv("VHAN_STUN_TIMEOUT"); v != "" {
+	if v := os.Getenv("SD-HAN_STUN_TIMEOUT"); v != "" {
 		if i, err := strconv.Atoi(v); err == nil {
 			cfg.STUN.Timeout = i
 		}
 	}
 
 	// Safety dry-run mode
-	if v := os.Getenv("VHAN_SAFETY_DRY_RUN"); v != "" {
+	if v := os.Getenv("SD-HAN_SAFETY_DRY_RUN"); v != "" {
 		cfg.Safety.DryRun = strings.ToLower(v) == "true"
 	}
 
 	// Logging level
-	if v := os.Getenv("VHAN_LOG_LEVEL"); v != "" {
+	if v := os.Getenv("SD-HAN_LOG_LEVEL"); v != "" {
 		cfg.Logging.Level = v
 	}
 }

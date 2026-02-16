@@ -1,4 +1,4 @@
-// Package mtu provides MTU configuration and path MTU discovery for VHAN.
+// Package mtu provides MTU configuration and path MTU discovery for SD-HAN.
 //
 // This package handles:
 // - MTU mode configuration (auto, conservative, standard, manual)
@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"vhan/pkg/types"
+	"sd-han/pkg/types"
 )
 
 const (

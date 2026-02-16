@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Integration tests for VHAN Coordinator
+Integration tests for SD-HAN Coordinator
 
 Tests the coordinator API endpoints and WebSocket functionality.
 """
@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from httpx import AsyncClient
 
 # Add parent directory to path
-sys.path.insert(0, '/opt/work/work/ai/go/KataGo/vhan/coordinator')
+sys.path.insert(0, '/opt/work/work/ai/go/KataGo/sd-han/coordinator')
 
 from main import app, NodeStore
 

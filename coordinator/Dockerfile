@@ -1,9 +1,9 @@
 # =============================================
-# VHAN Coordinator Server Dockerfile
+# SD-HAN Coordinator Server Dockerfile
 # Python FastAPI server with SQLite
 #
-# Build with: podman build -t vhan-coordinator -f coordinator/Dockerfile .
-# Build with Docker: docker build -t vhan-coordinator -f coordinator/Dockerfile .
+# Build with: podman build -t sd-han-coordinator -f coordinator/Dockerfile .
+# Build with Docker: docker build -t sd-han-coordinator -f coordinator/Dockerfile .
 # =============================================
 
 # Build stage
@@ -29,12 +29,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Create user
-RUN groupadd -r sdlan && useradd -r -g sdlan -d /vhan -s /bin/false sdlan
+RUN groupadd -r sdlan && useradd -r -g sdlan -d /sd-han -s /bin/false sdlan
 
 # Create directories
-WORKDIR /vhan
-RUN mkdir -p /data /var/log/vhan && \
-    chown -R sdlan:sdlan /data /var/log/vhan
+WORKDIR /sd-han
+RUN mkdir -p /data /var/log/sd-han && \
+    chown -R sdlan:sdlan /data /var/log/sd-han
 
 # Copy Python packages from builder
 COPY --from=builder /install /usr/local
@@ -44,8 +44,8 @@ COPY --chown=sdlan:sdlan . .
 
 # Environment variables
 ENV PYTHONUNBUFFERED=1
-ENV VHAN_COORDINATOR_HOST=0.0.0.0
-ENV VHAN_COORDINATOR_PORT=51821
+ENV SD-HAN_COORDINATOR_HOST=0.0.0.0
+ENV SD-HAN_COORDINATOR_PORT=51821
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \

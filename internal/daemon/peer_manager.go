@@ -1,4 +1,4 @@
-// Package daemon provides peer management for VHAN.
+// Package daemon provides peer management for SD-HAN.
 //
 // This package handles:
 // - Peer state tracking (online/offline, connection status)
@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"vhan/internal/nat"
-	"vhan/internal/wireguard"
-	"vhan/pkg/types"
+	"sd-han/internal/nat"
+	"sd-han/internal/wireguard"
+	"sd-han/pkg/types"
 )
 
 // ConnectionQuality represents the quality of a peer connection.

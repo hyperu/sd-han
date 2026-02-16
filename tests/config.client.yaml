@@ -1,5 +1,5 @@
 # =============================================
-# VHAN Client Configuration (Test Environment)
+# SD-HAN Client Configuration (Test Environment)
 # =============================================
 
 # Node Configuration
@@ -35,7 +35,7 @@ mtu:
 # Logging Configuration
 logging:
   level: "info"          # debug/info/warn/error
-  file: "/var/log/vhan/daemon.log"
+  file: "/var/log/sd-han/daemon.log"
   max_size: "10M"
   backup_count: 3
 
