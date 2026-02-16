@@ -16,8 +16,8 @@ import (
 	"sync"
 	"time"
 
-	"sd-lan/pkg/logger"
-	"sd-lan/pkg/types"
+	"vhan/pkg/logger"
+	"vhan/pkg/types"
 )
 
 // P2PManager handles peer-to-peer connections.
@@ -57,7 +57,7 @@ const (
 
 // PunchMessage is the UDP message used for hole punching.
 type PunchMessage struct {
-	Magic      [8]byte  // "SD-LAN-P2P"
+	Magic      [8]byte  // "VHAN-P2P"
 	Version    uint8     // Protocol version
 	Action     uint8     // 1=connect, 2=punch, 3=ack, 4=heartbeat
 	PeerIDLen  uint8     // Length of peer ID
@@ -406,7 +406,7 @@ func (m *P2PManager) RemoveSession(peerID string) {
 
 // Constants for P2P protocol
 const (
-	punchMagicStr = "SD-LAN-P2P"
+	punchMagicStr = "VHAN-P2P"
 )
 
 var (

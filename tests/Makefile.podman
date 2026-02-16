@@ -1,5 +1,5 @@
 # =============================================
-# SD-LAN Test Environment - Podman Makefile
+# VHAN Test Environment - Podman Makefile
 # =============================================
 # Use this instead of Docker-based Makefile when using Podman
 
@@ -30,7 +30,7 @@ endif
 
 help:
 	@echo ""
-	@echo "$(GREEN)SD-LAN Test Environment (Podman)$(NC)"
+	@echo "$(GREEN)VHAN Test Environment (Podman)$(NC)"
 	@echo "======================================"
 	@echo ""
 	@echo "Targets:"
@@ -65,7 +65,7 @@ check-podman:
 # =============================================
 
 up: check-podman build
-	@echo "$(GREEN)Starting SD-LAN test environment...$(NC)"
+	@echo "$(GREEN)Starting VHAN test environment...$(NC)"
 	$(COMPOSE_CMD) docker-compose.yml
 	@echo "$(GREEN)Services started!$(NC)"
 	@echo "$(YELLOW)Run 'make logs' to see output$(NC)"
@@ -76,24 +76,24 @@ down:
 
 build:
 	@echo "$(GREEN)Building container images...$(NC)"
-	cd ../coordinator && $(PODMAN) build -t sd-lan-coordinator .
-	cd .. && $(PODMAN) build -t sd-lan-client -f tests/Dockerfile.client .
+	cd ../coordinator && $(PODMAN) build -t vhan-coordinator .
+	cd .. && $(PODMAN) build -t vhan-client -f tests/Dockerfile.client .
 
 clean:
 	@echo "$(GREEN)Cleaning up...$(NC)"
 	$(COMPOSE_DOWN) docker-compose.yml -v || true
-	$(PODMAN) rmi sd-lan-coordinator sd-lan-client || true
+	$(PODMAN) rmi vhan-coordinator vhan-client || true
 	rm -rf ../tests/logs/*
 
 logs:
 	@echo "$(GREEN)Showing logs... (Ctrl+C to exit)$(NC)"
-	$(PODMAN) logs -f sd-lan-coordinator
+	$(PODMAN) logs -f vhan-coordinator
 
 logs-a:
-	$(PODMAN) logs -f sd-lan-client-a
+	$(PODMAN) logs -f vhan-client-a
 
 logs-b:
-	$(PODMAN) logs -f sd-lan-client-b
+	$(PODMAN) logs -f vhan-client-b
 
 # =============================================
 # Connectivity Tests
@@ -112,13 +112,13 @@ ps:
 	$(PODMAN) ps -a
 
 exec-a:
-	$(PODMAN) exec -it sd-lan-client-a /bin/sh
+	$(PODMAN) exec -it vhan-client-a /bin/sh
 
 exec-b:
-	$(PODMAN) exec -it sd-lan-client-b /bin/sh
+	$(PODMAN) exec -it vhan-client-b /bin/sh
 
 exec-coord:
-	$(PODMAN) exec -it sd-lan-coordinator /bin/sh
+	$(PODMAN) exec -it vhan-coordinator /bin/sh
 
 stop:
 	$(PODMAN) stop $$($(PODMAN) ps -q)
@@ -133,11 +133,11 @@ start:
 # Run coordinator directly with Podman
 run-coordinator:
 	$(PODMAN) run -d \
-		--name sd-lan-coordinator \
+		--name vhan-coordinator \
 		-p 51821:51821 \
-		-e SD_LAN_COORDINATOR_HOST=0.0.0.0 \
-		-e SD_LAN_COORDINATOR_PORT=51821 \
-		sd-lan-coordinator
+		-e VHAN_COORDINATOR_HOST=0.0.0.0 \
+		-e VHAN_COORDINATOR_PORT=51821 \
+		vhan-coordinator
 
 # =============================================
 # Default

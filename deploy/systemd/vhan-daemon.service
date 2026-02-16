@@ -1,13 +1,13 @@
 [Unit]
-Description=SD-LAN Daemon - WireGuard-based SD-WAN Solution
-Documentation=https://github.com/your-org/sd-lan
+Description=VHAN Daemon - WireGuard-based SD-WAN Solution
+Documentation=https://github.com/your-org/vhan
 After=network.target network-online.target wireguard.service
 Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/sd-lan-daemon \
-  -config /etc/sd-lan/config.yaml
+ExecStart=/usr/local/bin/vhan-daemon \
+  -config /etc/vhan/config.yaml
 ExecReload=/bin/kill -HUP $MAINPID
 Restart=always
 RestartSec=5
@@ -19,14 +19,14 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
-ReadWritePaths=/var/run/sd-lan /var/log/sd-lan /etc/sd-lan
+ReadWritePaths=/var/run/vhan /var/log/vhan /etc/vhan
 
 # Resource limits
 LimitNOFILE=65536
 LimitNPROC=4096
 
 # Environment
-Environment=SD_LAN_LOG_LEVEL=info
+Environment=VHAN_LOG_LEVEL=info
 
 [Install]
 WantedBy=multi-user.target

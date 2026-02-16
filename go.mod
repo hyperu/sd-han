@@ -1,4 +1,4 @@
-module sd-lan
+module vhan
 
 go 1.25.6
 

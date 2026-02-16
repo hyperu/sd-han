@@ -1,10 +1,10 @@
-# SD-LAN Deployment Guide
+# VHAN Deployment Guide
 
-This guide covers deploying SD-LAN (Software-Defined LAN) in production.
+This guide covers deploying VHAN (Software-Defined LAN) in production.
 
 ## Overview
 
-SD-LAN is a WireGuard-based virtual LAN solution that enables secure peer-to-peer connections across different networks and NAT types.
+VHAN is a WireGuard-based virtual LAN solution that enables secure peer-to-peer connections across different networks and NAT types.
 
 ### Architecture
 
@@ -41,29 +41,29 @@ SD-LAN is a WireGuard-based virtual LAN solution that enables secure peer-to-pee
 #### Coordinator
 ```bash
 # Build coordinator image
-cd sd-lan/coordinator
-docker build -t sd-lan-coordinator .
+cd vhan/coordinator
+docker build -t vhan-coordinator .
 
 # Run coordinator
 docker run -d \
-  --name sd-lan-coordinator \
+  --name vhan-coordinator \
   -p 51821:51821 \
-  -v /data/sd-lan:/data \
-  sd-lan-coordinator
+  -v /data/vhan:/data \
+  vhan-coordinator
 ```
 
 #### Client Nodes
 ```bash
 # Build client image
-cd sd-lan
-docker build -t sd-lan-client -f tests/Dockerfile.client .
+cd vhan
+docker build -t vhan-client -f tests/Dockerfile.client .
 
 # Run client
 docker run -d \
-  --name sd-lan-client \
+  --name vhan-client \
   --cap-add NET_ADMIN \
   --device /dev/net/tun \
-  sd-lan-client
+  vhan-client
 ```
 
 ### Option 2: Binary Installation
@@ -71,8 +71,8 @@ docker run -d \
 #### Build from Source
 ```bash
 # Clone and build
-git clone https://github.com/your-org/sd-lan.git
-cd sd-lan
+git clone https://github.com/your-org/vhan.git
+cd vhan
 
 # Build daemon and CLI
 make build
@@ -87,12 +87,12 @@ sudo make install
 sudo make install
 
 # Create config directory
-sudo mkdir -p /etc/sd-lan
-sudo cp config.yaml.example /etc/sd-lan/config.yaml
+sudo mkdir -p /etc/vhan
+sudo cp config.yaml.example /etc/vhan/config.yaml
 
 # Enable and start service
-sudo systemctl enable sd-lan-daemon
-sudo systemctl start sd-lan-daemon
+sudo systemctl enable vhan-daemon
+sudo systemctl start vhan-daemon
 ```
 
 ### Option 3: Systemd Service (from source)
@@ -104,10 +104,10 @@ Service files are included in `deploy/systemd/`:
 sudo make install-systemd
 
 # Or manually install:
-sudo cp deploy/systemd/sd-lan-daemon.service /etc/systemd/system/
+sudo cp deploy/systemd/vhan-daemon.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable sd-lan-daemon
-sudo systemctl start sd-lan-daemon
+sudo systemctl enable vhan-daemon
+sudo systemctl start vhan-daemon
 ```
 
 ## Coordinator Setup
@@ -116,11 +116,11 @@ sudo systemctl start sd-lan-daemon
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SD_LAN_CONFIG` | `/etc/sd-lan/config.yaml` | Config file path |
-| `SD_LAN_DB_PATH` | `/tmp/sd-lan.db` | SQLite database path |
-| `SD_LAN_SUBNET` | `10.10.170.0/24` | Virtual LAN subnet |
-| `SD_LAN_LISTEN_HOST` | `0.0.0.0` | Listen address |
-| `SD_LAN_LISTEN_PORT` | `51821` | Listen port |
+| `VHAN_CONFIG` | `/etc/vhan/config.yaml` | Config file path |
+| `VHAN_DB_PATH` | `/tmp/vhan.db` | SQLite database path |
+| `VHAN_SUBNET` | `10.10.170.0/24` | Virtual LAN subnet |
+| `VHAN_LISTEN_HOST` | `0.0.0.0` | Listen address |
+| `VHAN_LISTEN_PORT` | `51821` | Listen port |
 
 ### Configure Firewall
 
@@ -143,18 +143,18 @@ sudo firewall-cmd --permanent --add-port=51821/udp
 sudo make install-coordinator
 
 # Create required directories
-sudo mkdir -p /opt/sd-lan /var/lib/sd-lan /var/log/sd-lan
+sudo mkdir -p /opt/vhan /var/lib/vhan /var/log/vhan
 
 # Enable and start
-sudo systemctl enable sd-lan-coordinator
-sudo systemctl start sd-lan-coordinator
+sudo systemctl enable vhan-coordinator
+sudo systemctl start vhan-coordinator
 ```
 
-Service file is at `deploy/systemd/sd-lan-coordinator.service`.
+Service file is at `deploy/systemd/vhan-coordinator.service`.
 
 ## Client Configuration
 
-### Minimal Config (`/etc/sd-lan/config.yaml`)
+### Minimal Config (`/etc/vhan/config.yaml`)
 
 ```yaml
 node_id: "beijing-office"
@@ -206,7 +206,7 @@ mtu:
 # Logging
 logging:
   level: "info"
-  file: "/var/log/sd-lan/daemon.log"
+  file: "/var/log/vhan/daemon.log"
 
 # Safety
 safety:
@@ -318,7 +318,7 @@ logging:
     - type: "syslog"
       address: "/dev/log"
     - type: "file"
-      path: "/var/log/sd-lan/coordinator.log"
+      path: "/var/log/vhan/coordinator.log"
 ```
 
 ## Troubleshooting
@@ -335,7 +335,7 @@ curl http://coordinator:51821/api/v1/nodes
 
 ### View Daemon Logs
 ```bash
-sudo journalctl -u sd-lan-daemon -f
+sudo journalctl -u vhan-daemon -f
 ```
 
 ### Common Issues
@@ -360,14 +360,14 @@ sudo journalctl -u sd-lan-daemon -f
 ### Coordinator Database
 ```bash
 # Backup
-cp /var/lib/sd-lan/coordinator.db /backup/sd-lan-$(date +%Y%m%d).db
+cp /var/lib/vhan/coordinator.db /backup/vhan-$(date +%Y%m%d).db
 
 # Restore
-cp /backup/sd-lan-*.db /var/lib/sd-lan/coordinator.db
+cp /backup/vhan-*.db /var/lib/vhan/coordinator.db
 ```
 
 ### Configuration
 ```bash
 # Backup config
-cp /etc/sd-lan/config.yaml /backup/config-$(hostname).yaml
+cp /etc/vhan/config.yaml /backup/config-$(hostname).yaml
 ```

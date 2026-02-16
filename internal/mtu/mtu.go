@@ -1,4 +1,4 @@
-// Package mtu provides MTU configuration and path MTU discovery for SD-LAN.
+// Package mtu provides MTU configuration and path MTU discovery for VHAN.
 //
 // This package handles:
 // - MTU mode configuration (auto, conservative, standard, manual)
@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"sd-lan/pkg/types"
+	"vhan/pkg/types"
 )
 
 const (

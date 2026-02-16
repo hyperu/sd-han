@@ -1,4 +1,4 @@
-// Package route provides route management for SD-LAN.
+// Package route provides route management for VHAN.
 //
 // This package handles:
 // - Route addition and removal for peer networks

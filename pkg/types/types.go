@@ -1,6 +1,6 @@
-// Package types provides core data structures for SD-LAN.
+// Package types provides core data structures for VHAN.
 //
-// This package defines the fundamental types used throughout the SD-LAN system,
+// This package defines the fundamental types used throughout the VHAN system,
 // including connection states, NAT types, peer information, and message formats
 // for coordinator communication.
 package types

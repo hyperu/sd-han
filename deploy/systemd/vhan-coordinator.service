@@ -1,0 +1,40 @@
+[Unit]
+Description=VHAN Coordinator Server - Peer Discovery Service
+Documentation=https://github.com/your-org/vhan
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/vhan/coordinator/main.py
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=5
+User=vhan
+Group=vhan
+WorkingDirectory=/opt/vhan
+
+# Environment variables
+Environment=VHAN_CONFIG=/etc/vhan/coordinator.yaml
+Environment=VHAN_DB_PATH=/var/lib/vhan/coordinator.db
+Environment=VHAN_SUBNET=10.10.170.0/24
+Environment=VHAN_LISTEN_HOST=0.0.0.0
+Environment=VHAN_LISTEN_PORT=51821
+
+# Security hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/vhan /var/log/vhan /opt/vhan
+
+# Resource limits
+LimitNOFILE=65536
+LimitNPROC=4096
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=vhan-coordinator
+
+[Install]
+WantedBy=multi-user.target

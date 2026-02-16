@@ -1,5 +1,5 @@
 # =============================================
-# SD-LAN Coordinator Configuration
+# VHAN Coordinator Configuration
 # =============================================
 
 # Server Configuration
@@ -23,7 +23,7 @@ nat:
 # IPAM Configuration
 ipam:
   auto_allocation: true      # 自动分配IP
-  reservation_file: "/etc/sd-lan/ip-reservations.yaml"
+  reservation_file: "/etc/vhan/ip-reservations.yaml"
 
 # Relay Configuration
 relay:
@@ -40,5 +40,5 @@ security:
 # Logging Configuration
 logging:
   level: "INFO"
-  access_log: "/var/log/sd-lan/access.log"
-  error_log: "/var/log/sd-lan/error.log"
+  access_log: "/var/log/vhan/access.log"
+  error_log: "/var/log/vhan/error.log"

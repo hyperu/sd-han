@@ -1,4 +1,4 @@
-# IP Address Management for SD-LAN Coordinator
+# IP Address Management for VHAN Coordinator
 #
 # This module handles:
 # - Subnet allocation
@@ -12,9 +12,9 @@ import threading
 
 
 class IPAM:
-    """IP Address Management for SD-LAN nodes."""
+    """IP Address Management for VHAN nodes."""
 
-    def __init__(self, db_path: str = "/tmp/sd-lan.db", subnet: str = "10.10.170.0/24"):
+    def __init__(self, db_path: str = "/tmp/vhan.db", subnet: str = "10.10.170.0/24"):
         self.db_path = db_path
         self.subnet = ipaddress.ip_network(subnet)
         self._init_db()

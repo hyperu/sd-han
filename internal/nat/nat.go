@@ -1,4 +1,4 @@
-// Package nat provides NAT traversal functionality for SD-LAN.
+// Package nat provides NAT traversal functionality for VHAN.
 //
 // This package handles:
 // - NAT type detection using STUN
@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"sd-lan/pkg/logger"
-	"sd-lan/pkg/types"
+	"vhan/pkg/logger"
+	"vhan/pkg/types"
 )
 
 const (
@@ -41,8 +41,8 @@ const (
 	stunBindingError       = 0x0111
 
 	// Handshake message constants.
-	handshakeMagic   = "SD-LAN-HANDSHAKE"
-	keepaliveMagic  = "SD-LAN-KEEPALIVE"
+	handshakeMagic   = "VHAN-HANDSHAKE"
+	keepaliveMagic  = "VHAN-KEEPALIVE"
 	handshakePort   = 51822
 	keepalivePeriod = 20 * time.Second
 

@@ -1,7 +1,7 @@
 //go:build linux
 // +build linux
 
-// Package platform provides platform-specific implementations for SD-LAN.
+// Package platform provides platform-specific implementations for VHAN.
 //
 // This package abstracts platform-specific operations like network configuration,
 // firewall management, and system interaction. Currently, Linux is the
@@ -325,7 +325,7 @@ func (p *LinuxPlatform) GetHostname() (string, error) {
 // Log writes a message to the system log.
 func (p *LinuxPlatform) Log(level, message string) {
 	// Use logger command to write to syslog
-	cmd := exec.Command("logger", "-t", "sd-lan", "-p", fmt.Sprintf("daemon.%s", level))
+	cmd := exec.Command("logger", "-t", "vhan", "-p", fmt.Sprintf("daemon.%s", level))
 	cmd.Stdin = strings.NewReader(message)
 	cmd.Run()
 }

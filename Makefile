@@ -1,5 +1,5 @@
 # =============================================
-# SD-LAN Makefile
+# VHAN Makefile
 # =============================================
 
 # Directory
@@ -36,7 +36,7 @@ NC := \033[0m
 
 help:
 	@echo ""
-	@echo "$(GREEN)SD-LAN Build System$(NC)"
+	@echo "$(GREEN)VHAN Build System$(NC)"
 	@echo "========================"
 	@echo ""
 	@echo "Build Targets:"
@@ -90,19 +90,19 @@ build: build-daemon build-cli build-p2p
 
 build-p2p:
 	@echo "$(GREEN)Building P2P tool for $(GOOS)/$(GOARCH)...$(NC)"
-	$(GO) build $(GOFLAGS) -o $(BIN_DIR)/sd-lan-p2p-$(GOOS)-$(GOARCH) \
+	$(GO) build $(GOFLAGS) -o $(BIN_DIR)/vhan-p2p-$(GOOS)-$(GOARCH) \
 		-ldflags "$(LDFLAGS)" \
 		$(ROOT_DIR)cmd/p2p
 
 build-daemon:
 	@echo "$(GREEN)Building daemon for $(GOOS)/$(GOARCH)...$(NC)"
-	$(GO) build $(GOFLAGS) -o $(BIN_DIR)/sd-lan-daemon-$(GOOS)-$(GOARCH) \
+	$(GO) build $(GOFLAGS) -o $(BIN_DIR)/vhan-daemon-$(GOOS)-$(GOARCH) \
 		-ldflags "$(LDFLAGS)" \
 		$(ROOT_DIR)cmd/daemon
 
 build-cli:
 	@echo "$(GREEN)Building CLI for $(GOOS)/$(GOARCH)...$(NC)"
-	$(GO) build $(GOFLAGS) -o $(BIN_DIR)/sd-lan-cli-$(GOOS)-$(GOARCH) \
+	$(GO) build $(GOFLAGS) -o $(BIN_DIR)/vhan-cli-$(GOOS)-$(GOARCH) \
 		-ldflags "$(LDFLAGS)" \
 		$(ROOT_DIR)cmd/cli
 
@@ -194,8 +194,8 @@ run-daemon:
 
 docker-build:
 	@echo "$(GREEN)Building Docker images...$(NC)"
-	cd $(ROOT_DIR)coordinator && docker build -t sd-lan-coordinator .
-	cd $(ROOT_DIR) && docker build -t sd-lan-client -f tests/Dockerfile.client .
+	cd $(ROOT_DIR)coordinator && docker build -t vhan-coordinator .
+	cd $(ROOT_DIR) && docker build -t vhan-client -f tests/Dockerfile.client .
 
 docker-run:
 	@echo "$(GREEN)Starting test environment...$(NC)"
@@ -224,29 +224,29 @@ install: install-binaries install-systemd
 
 install-binaries:
 	@echo "$(GREEN)Installing binaries to /usr/local/bin...$(NC)"
-	install -Dm755 $(BIN_DIR)/sd-lan-daemon-$(GOOS)-$(GOARCH) /usr/local/bin/sd-lan-daemon
-	install -Dm755 $(BIN_DIR)/sd-lan-cli-$(GOOS)-$(GOARCH) /usr/local/bin/sd-lan-cli
-	install -Dm755 $(BIN_DIR)/sd-lan-p2p-$(GOOS)-$(GOARCH) /usr/local/bin/sd-lan-p2p
+	install -Dm755 $(BIN_DIR)/vhan-daemon-$(GOOS)-$(GOARCH) /usr/local/bin/vhan-daemon
+	install -Dm755 $(BIN_DIR)/vhan-cli-$(GOOS)-$(GOARCH) /usr/local/bin/vhan-cli
+	install -Dm755 $(BIN_DIR)/vhan-p2p-$(GOOS)-$(GOARCH) /usr/local/bin/vhan-p2p
 
 install-systemd:
 	@echo "$(GREEN)Installing systemd services...$(NC)"
 	@if [ -d $(ROOT_DIR)deploy/systemd ]; then \
 		mkdir -p /etc/systemd/system; \
-		install -Dm644 $(ROOT_DIR)deploy/systemd/sd-lan-daemon.service /etc/systemd/system/sd-lan-daemon.service; \
-		echo "$(GREEN)Installed sd-lan-daemon.service$(NC)"; \
+		install -Dm644 $(ROOT_DIR)deploy/systemd/vhan-daemon.service /etc/systemd/system/vhan-daemon.service; \
+		echo "$(GREEN)Installed vhan-daemon.service$(NC)"; \
 	else \
 		echo "$(YELLOW)Systemd files not found, skipping...$(NC)"; \
 	fi
 
 install-coordinator:
 	@echo "$(GREEN)Installing coordinator systemd service...$(NC)"
-	@if [ -f $(ROOT_DIR)deploy/systemd/sd-lan-coordinator.service ]; then \
+	@if [ -f $(ROOT_DIR)deploy/systemd/vhan-coordinator.service ]; then \
 		mkdir -p /etc/systemd/system; \
-		install -Dm644 $(ROOT_DIR)deploy/systemd/sd-lan-coordinator.service /etc/systemd/system/sd-lan-coordinator.service; \
-		mkdir -p /opt/sd-lan; \
-		mkdir -p /var/lib/sd-lan; \
-		mkdir -p /var/log/sd-lan; \
-		echo "$(GREEN)Installed sd-lan-coordinator.service$(NC)"; \
+		install -Dm644 $(ROOT_DIR)deploy/systemd/vhan-coordinator.service /etc/systemd/system/vhan-coordinator.service; \
+		mkdir -p /opt/vhan; \
+		mkdir -p /var/lib/vhan; \
+		mkdir -p /var/log/vhan; \
+		echo "$(GREEN)Installed vhan-coordinator.service$(NC)"; \
 	else \
 		echo "$(YELLOW)Coordinator systemd file not found, skipping...$(NC)"; \
 	fi
@@ -254,23 +254,23 @@ install-coordinator:
 enable-services:
 	@echo "$(GREEN)Enabling systemd services...$(NC)"
 	systemctl daemon-reload
-	systemctl enable sd-lan-daemon
-	@if [ -f /etc/systemd/system/sd-lan-coordinator.service ]; then \
-		systemctl enable sd-lan-coordinator; \
+	systemctl enable vhan-daemon
+	@if [ -f /etc/systemd/system/vhan-coordinator.service ]; then \
+		systemctl enable vhan-coordinator; \
 	fi
 
 start-services:
 	@echo "$(GREEN)Starting systemd services...$(NC)"
-	systemctl start sd-lan-daemon
-	@if [ -f /etc/systemd/system/sd-lan-coordinator.service ]; then \
-		systemctl start sd-lan-coordinator; \
+	systemctl start vhan-daemon
+	@if [ -f /etc/systemd/system/vhan-coordinator.service ]; then \
+		systemctl start vhan-coordinator; \
 	fi
 
 stop-services:
 	@echo "$(GREEN)Stopping systemd services...$(NC)"
-	systemctl stop sd-lan-daemon
-	@if [ -f /etc/systemd/system/sd-lan-coordinator.service ]; then \
-		systemctl stop sd-lan-coordinator; \
+	systemctl stop vhan-daemon
+	@if [ -f /etc/systemd/system/vhan-coordinator.service ]; then \
+		systemctl stop vhan-coordinator; \
 	fi
 
 # =============================================

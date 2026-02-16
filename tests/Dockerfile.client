@@ -1,9 +1,9 @@
 # =============================================
-# SD-LAN Client Test Dockerfile
+# VHAN Client Test Dockerfile
 # Used for integration testing with NAT scenarios
 #
-# Build with: podman build -t sd-lan-client -f tests/Dockerfile.client .
-# Build with Docker: docker build -t sd-lan-client -f tests/Dockerfile.client .
+# Build with: podman build -t vhan-client -f tests/Dockerfile.client .
+# Build with Docker: docker build -t vhan-client -f tests/Dockerfile.client .
 # =============================================
 
 # Build stage for Go client
@@ -19,9 +19,9 @@ COPY . .
 RUN apk add --no-cache git make
 
 # Build the daemon
-RUN cd sd-lan && go mod download && \
-    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /usr/local/bin/sd-lan-daemon ./cmd/daemon && \
-    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /usr/local/bin/sd-lan-cli ./cmd/cli
+RUN cd vhan && go mod download && \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /usr/local/bin/vhan-daemon ./cmd/daemon && \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /usr/local/bin/vhan-cli ./cmd/cli
 
 # Runtime stage
 FROM alpine:3.19 AS client-runtime
@@ -41,15 +41,15 @@ RUN addgroup -g 1000 sdlan && \
     adduser -u 1000 -G sdlan -s /bin/sh -D sdlan
 
 # Create directories
-RUN mkdir -p /etc/sd-lan /var/log/sd-lan /var/run/sd-lan && \
-    chown -R sdlan:sdlan /etc/sd-lan /var/log/sd-lan /var/run/sd-lan
+RUN mkdir -p /etc/vhan /var/log/vhan /var/run/vhan && \
+    chown -R sdlan:sdlan /etc/vhan /var/log/vhan /var/run/vhan
 
 # Copy binaries from build stage
-COPY --from=client-build /usr/local/bin/sd-lan-daemon /usr/local/bin/sd-lan-daemon
-COPY --from=client-build /usr/local/bin/sd-lan-cli /usr/local/bin/sd-lan-cli
+COPY --from=client-build /usr/local/bin/vhan-daemon /usr/local/bin/vhan-daemon
+COPY --from=client-build /usr/local/bin/vhan-cli /usr/local/bin/vhan-cli
 
 # Copy default config
-COPY --from=client-build /build/sd-lan/tests/config.client.yaml /etc/sd-lan/config.yaml
+COPY --from=client-build /build/vhan/tests/config.client.yaml /etc/vhan/config.yaml
 
 # Switch to non-root user
 USER sdlan
@@ -59,8 +59,8 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
     CMD curl -f http://localhost:8188/health || exit 1
 
 # Default entrypoint
-ENTRYPOINT ["sd-lan-daemon"]
-CMD ["-c", "/etc/sd-lan/config.yaml"]
+ENTRYPOINT ["vhan-daemon"]
+CMD ["-c", "/etc/vhan/config.yaml"]
 
 # =============================================
 # Target: client-test (used in docker-compose)
