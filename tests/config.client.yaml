@@ -1,0 +1,51 @@
+# =============================================
+# SD-LAN Client Configuration (Test Environment)
+# =============================================
+
+# Node Configuration
+node_id: "test-node"
+alias_ip: "10.10.170.1"
+subnet: "10.10.170.0/24"
+
+# WireGuard Configuration
+wireguard:
+  listen_port: 51820
+  interface: "wg0"
+
+# Coordinator Configuration
+coordinator:
+  url: "http://coordinator:51821"  # Docker service name
+  # url: "http://localhost:51821"  # Local testing
+  heartbeat_interval: 30  # seconds
+
+# NAT Traversal Configuration
+nat_traversal:
+  enabled: true
+  punch_interval: 1      # seconds between punch attempts
+  punch_count: 10        # number of punch attempts
+  keepalive_interval: 20 # seconds
+  auto_traverse_threshold: 3  # auto-traverse if <= 3 nodes
+
+# MTU Configuration
+mtu:
+  mode: "auto"           # auto/discover/conservative/standard/manual
+  manual_mtu: 1426       # used when mode=manual
+  network_type: "vpn"    # standard/vpn/pppoe/lte/5g
+
+# Logging Configuration
+logging:
+  level: "info"          # debug/info/warn/error
+  file: "/var/log/sd-lan/daemon.log"
+  max_size: "10M"
+  backup_count: 3
+
+# Safety Settings
+safety:
+  dry_run: false         # preview changes without applying
+  rollback_enabled: true # enable rollback on failure
+  confirm_destructive: true  # confirm before destructive operations
+
+# Debug Options
+debug:
+  enable_profiling: false
+  enable_metrics: true

@@ -1,0 +1,68 @@
+# SD-LAN Configuration Example
+# ====================================
+
+# Node Identification
+node_id: "your-node-name"           # Unique identifier for this node
+alias_ip: "10.10.170.1"            # Your virtual LAN IP address
+subnet: "10.10.170.0/24"           # Virtual LAN subnet
+
+# Coordinator Configuration
+coordinator:
+  url: "http://your-coordinator.example.com:51821"
+  heartbeat_interval: 30             # Seconds between heartbeats
+
+# WireGuard Configuration
+wireguard:
+  listen_port: 51820                # WireGuard UDP port
+  interface: "wg0"                  # Interface name
+
+# NAT Traversal Configuration
+nat_traversal:
+  enabled: true                     # Enable NAT traversal
+  punch_interval: 1                # Seconds between punch attempts
+  punch_count: 10                   # Number of punch attempts
+  keepalive_interval: 20            # Seconds between UDP keepalives
+  auto_traverse_threshold: 3       # Attempts before forcing relay
+
+# STUN Server Configuration (for P2P discovery)
+stun:
+  servers:                         # List of STUN servers (leave empty for defaults)
+    # - "stun.l.google.com:19302"   # Google (default)
+    # - "stun1.l.google.com:19302" # Google (backup)
+    # - "stun.cloudflare.com:3478"   # Cloudflare
+    # - "stunserver.org:3478"       # STUN server test
+  timeout: 5                       # Timeout in seconds for STUN queries
+
+# MTU Configuration
+mtu:
+  mode: "auto"                      # auto, conservative, standard, manual
+  manual_mtu: 1426                  # Only used in manual mode
+  network_type: "vpn"              # ethernet, cellular, vpn
+
+# Logging Configuration
+logging:
+  level: "info"                     # debug, info, warn, error
+  file: "/var/log/sd-lan/daemon.log"
+  max_size: "10M"                   # Max log file size
+  backup_count: 3                    # Number of backup logs to keep
+
+# Safety Settings
+safety:
+  dry_run: false                    # Preview changes without applying
+  rollback_enabled: true             # Enable automatic rollback on failure
+  confirm_destructive: true         # Confirm before destructive operations
+
+# Network Routes (optional)
+routes:
+  - destination: "192.168.1.0/24"
+    gateway: ""                     # Empty for direct route
+    metric: 100
+
+# Peer ACL (optional)
+# acl:
+#   default_policy: allow           # allow, deny
+#   allowed_peers:
+#     - "peer-node-1"
+#     - "peer-node-2"
+#   blocked_peers:
+#     - "unknown-node"

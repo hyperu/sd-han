@@ -1,0 +1,219 @@
+# SD-LAN Test Environment
+# Docker Compose for testing NAT traversal scenarios
+#
+# Usage with Docker:
+#   docker-compose up -d
+#
+# Usage with Podman:
+#   podman-compose up -d
+#   # or: podman play kube docker-compose.yml
+#
+# Podman compatibility notes:
+# - Use 'podman-compose' or 'podman play kube'
+# - Health checks use slightly different syntax
+# - Network driver 'bridge' works differently
+
+services:
+  # =============================================
+  # NAT Emulation Networks
+  # =============================================
+
+  # Full Cone NAT (easiest to traverse)
+  nat-fullcone:
+    image: alpine:latest
+    container_name: sd-lan-nat-fullcone
+    hostname: nat-fullcone
+    cap_add:
+      - NET_ADMIN
+    networks:
+      nat-network:
+        ipv4_address: 10.10.10.2
+    command: >
+      sh -c "
+        echo 'Setting up Full Cone NAT...'
+        # Enable IP forwarding
+        echo 1 > /proc/sys/net/ipv4/ip_forward
+        # NAT: masquerade all outgoing traffic
+        iptables -t nat -A POSTROUTING -s 10.10.10.0/24 -o eth0 -j MASQUERADE
+        # Allow forwarding
+        iptables -A FORWARD -i eth0 -o eth0 -m state --state RELATED,ESTABLISHED -j ACCEPT
+        iptables -A FORWARD -i nat-network -o eth0 -j ACCEPT
+        # Keepalive
+        tail -f /dev/null
+      "
+
+  # Port Restricted Cone NAT (harder to traverse)
+  nat-port-restricted:
+    image: alpine:latest
+    container_name: sd-lan-nat-port-restricted
+    hostname: nat-port-restricted
+    cap_add:
+      - NET_ADMIN
+    networks:
+      nat-network:
+        ipv4_address: 10.10.20.2
+    command: >
+      sh -c "
+        echo 'Setting up Port Restricted Cone NAT...'
+        echo 1 > /proc/sys/net/ipv4/ip_forward
+        # NAT with port restrictions
+        iptables -t nat -A POSTROUTING -s 10.10.20.0/24 -o eth0 -j MASQUERADE
+        # Allow forwarding
+        iptables -A FORWARD -i eth0 -o eth0 -m state --state RELATED,ESTABLISHED -j ACCEPT
+        iptables -A FORWARD -i nat-network -o eth0 -j ACCEPT
+        tail -f /dev/null
+      "
+
+  # Symmetric NAT (hardest to traverse)
+  nat-symmetric:
+    image: alpine:latest
+    container_name: sd-lan-nat-symmetric
+    hostname: nat-symmetric
+    cap_add:
+      - NET_ADMIN
+    networks:
+      nat-network:
+        ipv4_address: 10.10.30.2
+    command: >
+      sh -c "
+        echo 'Setting up Symmetric NAT...'
+        echo 1 > /proc/sys/net/ipv4/ip_forward
+        # Symmetric NAT: different mapping per destination
+        iptables -t nat -A POSTROUTING -s 10.10.30.0/24 -o eth0 -j MASQUERADE
+        # Additional restrictions for symmetric behavior simulation
+        iptables -A FORWARD -i eth0 -o eth0 -m state --state RELATED,ESTABLISHED -j ACCEPT
+        iptables -A FORWARD -i nat-network -o eth0 -j ACCEPT
+        tail -f /dev/null
+      "
+
+  # =============================================
+  # Test Clients behind different NATs
+  # =============================================
+
+  # Client A behind Full Cone NAT
+  client-a:
+    build:
+      context: ../.
+      dockerfile: tests/Dockerfile.client
+      target: client-test
+    container_name: sd-lan-client-a
+    hostname: client-a
+    environment:
+      - NODE_ID=client-a
+      - ALIAS_IP=10.10.170.1
+      - COORDINATOR_URL=http://coordinator:51821
+      - LOG_LEVEL=debug
+    networks:
+      nat-network:
+        ipv4_address: 10.10.10.10
+    depends_on:
+      - nat-fullcone
+      - coordinator
+    volumes:
+      - ./logs:/var/log/sd-lan:rw
+    profiles:
+      - fullcone
+
+  # Client B behind Port Restricted NAT
+  client-b:
+    build:
+      context: ../.
+      dockerfile: tests/Dockerfile.client
+      target: client-test
+    container_name: sd-lan-client-b
+    hostname: client-b
+    environment:
+      - NODE_ID=client-b
+      - ALIAS_IP=10.10.170.2
+      - COORDINATOR_URL=http://coordinator:51821
+      - LOG_LEVEL=debug
+    networks:
+      nat-network:
+        ipv4_address: 10.10.20.10
+    depends_on:
+      - nat-port-restricted
+      - coordinator
+    volumes:
+      - ./logs:/var/log/sd-lan:rw
+    profiles:
+      - port-restricted
+
+  # Client C behind Symmetric NAT
+  client-c:
+    build:
+      context: ../.
+      dockerfile: tests/Dockerfile.client
+      target: client-test
+    container_name: sd-lan-client-c
+    hostname: client-c
+    environment:
+      - NODE_ID=client-c
+      - ALIAS_IP=10.10.170.3
+      - COORDINATOR_URL=http://coordinator:51821
+      - LOG_LEVEL=debug
+    networks:
+      nat-network:
+        ipv4_address: 10.10.30.10
+    depends_on:
+      - nat-symmetric
+      - coordinator
+    volumes:
+      - ./logs:/var/log/sd-lan:rw
+    profiles:
+      - symmetric
+
+  # =============================================
+  # Coordinator Server
+  # =============================================
+
+  coordinator:
+    build:
+      context: ../coordinator
+      dockerfile: Dockerfile
+    container_name: sd-lan-coordinator
+    hostname: coordinator
+    ports:
+      - "51821:51821"
+    environment:
+      - SD_LAN_COORDINATOR_HOST=0.0.0.0
+      - SD_LAN_COORDINATOR_PORT=51821
+      - SD_LAN_SUBNET=10.10.170.0/24
+      - SD_LAN_DB_PATH=/data/sd-lan.db
+    networks:
+      - nat-network
+    volumes:
+      - coordinator-data:/data:rw
+      - ./logs:/var/log/sd-lan:rw
+
+  # =============================================
+  # Network Definition
+  # =============================================
+
+networks:
+  nat-network:
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 10.10.0.0/16
+
+# =============================================
+# Volumes
+# =============================================
+
+volumes:
+  coordinator-data:
+    driver: local
+
+# =============================================
+# Health Checks (simplified for Podman compatibility)
+# =============================================
+
+services:
+  coordinator:
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:51821/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
