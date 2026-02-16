@@ -1,5 +1,5 @@
 # =============================================
-# VHAN Makefile
+# SD-HAN Makefile
 # =============================================
 
 # Directory
@@ -36,7 +36,7 @@ NC := \033[0m
 
 help:
 	@echo ""
-	@echo "$(GREEN)VHAN Build System$(NC)"
+	@echo "$(GREEN)SD-HAN Build System$(NC)"
 	@echo "========================"
 	@echo ""
 	@echo "Build Targets:"
@@ -90,19 +90,19 @@ build: build-daemon build-cli build-p2p
 
 build-p2p:
 	@echo "$(GREEN)Building P2P tool for $(GOOS)/$(GOARCH)...$(NC)"
-	$(GO) build $(GOFLAGS) -o $(BIN_DIR)/vhan-p2p-$(GOOS)-$(GOARCH) \
+	$(GO) build $(GOFLAGS) -o $(BIN_DIR)/sd-han-p2p-$(GOOS)-$(GOARCH) \
 		-ldflags "$(LDFLAGS)" \
 		$(ROOT_DIR)cmd/p2p
 
 build-daemon:
 	@echo "$(GREEN)Building daemon for $(GOOS)/$(GOARCH)...$(NC)"
-	$(GO) build $(GOFLAGS) -o $(BIN_DIR)/vhan-daemon-$(GOOS)-$(GOARCH) \
+	$(GO) build $(GOFLAGS) -o $(BIN_DIR)/sd-han-daemon-$(GOOS)-$(GOARCH) \
 		-ldflags "$(LDFLAGS)" \
 		$(ROOT_DIR)cmd/daemon
 
 build-cli:
 	@echo "$(GREEN)Building CLI for $(GOOS)/$(GOARCH)...$(NC)"
-	$(GO) build $(GOFLAGS) -o $(BIN_DIR)/vhan-cli-$(GOOS)-$(GOARCH) \
+	$(GO) build $(GOFLAGS) -o $(BIN_DIR)/sd-han-cli-$(GOOS)-$(GOARCH) \
 		-ldflags "$(LDFLAGS)" \
 		$(ROOT_DIR)cmd/cli
 
@@ -194,8 +194,8 @@ run-daemon:
 
 docker-build:
 	@echo "$(GREEN)Building Docker images...$(NC)"
-	cd $(ROOT_DIR)coordinator && docker build -t vhan-coordinator .
-	cd $(ROOT_DIR) && docker build -t vhan-client -f tests/Dockerfile.client .
+	cd $(ROOT_DIR)coordinator && docker build -t sd-han-coordinator .
+	cd $(ROOT_DIR) && docker build -t sd-han-client -f tests/Dockerfile.client .
 
 docker-run:
 	@echo "$(GREEN)Starting test environment...$(NC)"
@@ -224,29 +224,29 @@ install: install-binaries install-systemd
 
 install-binaries:
 	@echo "$(GREEN)Installing binaries to /usr/local/bin...$(NC)"
-	install -Dm755 $(BIN_DIR)/vhan-daemon-$(GOOS)-$(GOARCH) /usr/local/bin/vhan-daemon
-	install -Dm755 $(BIN_DIR)/vhan-cli-$(GOOS)-$(GOARCH) /usr/local/bin/vhan-cli
-	install -Dm755 $(BIN_DIR)/vhan-p2p-$(GOOS)-$(GOARCH) /usr/local/bin/vhan-p2p
+	install -Dm755 $(BIN_DIR)/sd-han-daemon-$(GOOS)-$(GOARCH) /usr/local/bin/sd-han-daemon
+	install -Dm755 $(BIN_DIR)/sd-han-cli-$(GOOS)-$(GOARCH) /usr/local/bin/sd-han-cli
+	install -Dm755 $(BIN_DIR)/sd-han-p2p-$(GOOS)-$(GOARCH) /usr/local/bin/sd-han-p2p
 
 install-systemd:
 	@echo "$(GREEN)Installing systemd services...$(NC)"
 	@if [ -d $(ROOT_DIR)deploy/systemd ]; then \
 		mkdir -p /etc/systemd/system; \
-		install -Dm644 $(ROOT_DIR)deploy/systemd/vhan-daemon.service /etc/systemd/system/vhan-daemon.service; \
-		echo "$(GREEN)Installed vhan-daemon.service$(NC)"; \
+		install -Dm644 $(ROOT_DIR)deploy/systemd/sd-han-daemon.service /etc/systemd/system/sd-han-daemon.service; \
+		echo "$(GREEN)Installed sd-han-daemon.service$(NC)"; \
 	else \
 		echo "$(YELLOW)Systemd files not found, skipping...$(NC)"; \
 	fi
 
 install-coordinator:
 	@echo "$(GREEN)Installing coordinator systemd service...$(NC)"
-	@if [ -f $(ROOT_DIR)deploy/systemd/vhan-coordinator.service ]; then \
+	@if [ -f $(ROOT_DIR)deploy/systemd/sd-han-coordinator.service ]; then \
 		mkdir -p /etc/systemd/system; \
-		install -Dm644 $(ROOT_DIR)deploy/systemd/vhan-coordinator.service /etc/systemd/system/vhan-coordinator.service; \
-		mkdir -p /opt/vhan; \
-		mkdir -p /var/lib/vhan; \
-		mkdir -p /var/log/vhan; \
-		echo "$(GREEN)Installed vhan-coordinator.service$(NC)"; \
+		install -Dm644 $(ROOT_DIR)deploy/systemd/sd-han-coordinator.service /etc/systemd/system/sd-han-coordinator.service; \
+		mkdir -p /opt/sd-han; \
+		mkdir -p /var/lib/sd-han; \
+		mkdir -p /var/log/sd-han; \
+		echo "$(GREEN)Installed sd-han-coordinator.service$(NC)"; \
 	else \
 		echo "$(YELLOW)Coordinator systemd file not found, skipping...$(NC)"; \
 	fi
@@ -254,23 +254,23 @@ install-coordinator:
 enable-services:
 	@echo "$(GREEN)Enabling systemd services...$(NC)"
 	systemctl daemon-reload
-	systemctl enable vhan-daemon
-	@if [ -f /etc/systemd/system/vhan-coordinator.service ]; then \
-		systemctl enable vhan-coordinator; \
+	systemctl enable sd-han-daemon
+	@if [ -f /etc/systemd/system/sd-han-coordinator.service ]; then \
+		systemctl enable sd-han-coordinator; \
 	fi
 
 start-services:
 	@echo "$(GREEN)Starting systemd services...$(NC)"
-	systemctl start vhan-daemon
-	@if [ -f /etc/systemd/system/vhan-coordinator.service ]; then \
-		systemctl start vhan-coordinator; \
+	systemctl start sd-han-daemon
+	@if [ -f /etc/systemd/system/sd-han-coordinator.service ]; then \
+		systemctl start sd-han-coordinator; \
 	fi
 
 stop-services:
 	@echo "$(GREEN)Stopping systemd services...$(NC)"
-	systemctl stop vhan-daemon
-	@if [ -f /etc/systemd/system/vhan-coordinator.service ]; then \
-		systemctl stop vhan-coordinator; \
+	systemctl stop sd-han-daemon
+	@if [ -f /etc/systemd/system/sd-han-coordinator.service ]; then \
+		systemctl stop sd-han-coordinator; \
 	fi
 
 # =============================================

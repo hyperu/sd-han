@@ -1,4 +1,4 @@
-module vhan
+module sd-han
 
 go 1.25.6
 

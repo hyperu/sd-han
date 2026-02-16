@@ -1,4 +1,4 @@
-# VHAN Coordinator Dependencies
+# SD-HAN Coordinator Dependencies
 # FastAPI + WebSocket + SQLite
 
 fastapi>=0.115.0

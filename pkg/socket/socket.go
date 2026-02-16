@@ -1,4 +1,4 @@
-// Package socket provides UNIX domain socket communication for VHAN.
+// Package socket provides UNIX domain socket communication for SD-HAN.
 //
 // This package implements IPC (Inter-Process Communication) between the CLI tool
 // and the daemon using UNIX domain sockets.
@@ -13,8 +13,8 @@ import (
 	"time"
 )
 
-// DefaultSocketPath is the default path for the VHAN control socket.
-const DefaultSocketPath = "/var/run/vhan/vhan.sock"
+// DefaultSocketPath is the default path for the SD-HAN control socket.
+const DefaultSocketPath = "/var/run/sd-han/sd-han.sock"
 
 // MessageType represents the type of socket message.
 type MessageType string
@@ -93,7 +93,7 @@ func (s *Server) RegisterHandler(command string, handler RequestHandler) {
 // Start begins listening for connections on the UNIX socket.
 func (s *Server) Start() error {
 	// Ensure the socket directory exists
-	socketDir := s.socketPath[:len(s.socketPath)-len("/vhan.sock")]
+	socketDir := s.socketPath[:len(s.socketPath)-len("/sd-han.sock")]
 	if err := os.MkdirAll(socketDir, 0755); err != nil {
 		return fmt.Errorf("failed to create socket directory: %w", err)
 	}

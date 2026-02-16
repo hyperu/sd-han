@@ -1,4 +1,4 @@
-# VHAN Test Environment
+# SD-HAN Test Environment
 # Docker Compose for testing NAT traversal scenarios
 #
 # Usage with Docker:
@@ -21,7 +21,7 @@ services:
   # Full Cone NAT (easiest to traverse)
   nat-fullcone:
     image: alpine:latest
-    container_name: vhan-nat-fullcone
+    container_name: sd-han-nat-fullcone
     hostname: nat-fullcone
     cap_add:
       - NET_ADMIN
@@ -45,7 +45,7 @@ services:
   # Port Restricted Cone NAT (harder to traverse)
   nat-port-restricted:
     image: alpine:latest
-    container_name: vhan-nat-port-restricted
+    container_name: sd-han-nat-port-restricted
     hostname: nat-port-restricted
     cap_add:
       - NET_ADMIN
@@ -67,7 +67,7 @@ services:
   # Symmetric NAT (hardest to traverse)
   nat-symmetric:
     image: alpine:latest
-    container_name: vhan-nat-symmetric
+    container_name: sd-han-nat-symmetric
     hostname: nat-symmetric
     cap_add:
       - NET_ADMIN
@@ -96,7 +96,7 @@ services:
       context: ../.
       dockerfile: tests/Dockerfile.client
       target: client-test
-    container_name: vhan-client-a
+    container_name: sd-han-client-a
     hostname: client-a
     environment:
       - NODE_ID=client-a
@@ -110,7 +110,7 @@ services:
       - nat-fullcone
       - coordinator
     volumes:
-      - ./logs:/var/log/vhan:rw
+      - ./logs:/var/log/sd-han:rw
     profiles:
       - fullcone
 
@@ -120,7 +120,7 @@ services:
       context: ../.
       dockerfile: tests/Dockerfile.client
       target: client-test
-    container_name: vhan-client-b
+    container_name: sd-han-client-b
     hostname: client-b
     environment:
       - NODE_ID=client-b
@@ -134,7 +134,7 @@ services:
       - nat-port-restricted
       - coordinator
     volumes:
-      - ./logs:/var/log/vhan:rw
+      - ./logs:/var/log/sd-han:rw
     profiles:
       - port-restricted
 
@@ -144,7 +144,7 @@ services:
       context: ../.
       dockerfile: tests/Dockerfile.client
       target: client-test
-    container_name: vhan-client-c
+    container_name: sd-han-client-c
     hostname: client-c
     environment:
       - NODE_ID=client-c
@@ -158,7 +158,7 @@ services:
       - nat-symmetric
       - coordinator
     volumes:
-      - ./logs:/var/log/vhan:rw
+      - ./logs:/var/log/sd-han:rw
     profiles:
       - symmetric
 
@@ -170,20 +170,20 @@ services:
     build:
       context: ../coordinator
       dockerfile: Dockerfile
-    container_name: vhan-coordinator
+    container_name: sd-han-coordinator
     hostname: coordinator
     ports:
       - "51821:51821"
     environment:
-      - VHAN_COORDINATOR_HOST=0.0.0.0
-      - VHAN_COORDINATOR_PORT=51821
-      - VHAN_SUBNET=10.10.170.0/24
-      - VHAN_DB_PATH=/data/vhan.db
+      - SD-HAN_COORDINATOR_HOST=0.0.0.0
+      - SD-HAN_COORDINATOR_PORT=51821
+      - SD-HAN_SUBNET=10.10.170.0/24
+      - SD-HAN_DB_PATH=/data/sd-han.db
     networks:
       - nat-network
     volumes:
       - coordinator-data:/data:rw
-      - ./logs:/var/log/vhan:rw
+      - ./logs:/var/log/sd-han:rw
 
   # =============================================
   # Network Definition

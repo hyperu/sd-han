@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-VHAN Coordinator Server
+SD-HAN Coordinator Server
 
-A Python FastAPI server for coordinating VHAN nodes.
+A Python FastAPI server for coordinating SD-HAN nodes.
 Handles node registration, peer discovery, and NAT traversal assistance.
 """
 
@@ -140,7 +140,7 @@ class NodeStore:
     """In-memory node storage with SQLite persistence"""
     nodes: Dict[str, Node] = field(default_factory=dict)
     websockets: Dict[str, WebSocket] = field(default_factory=dict)
-    db_path: str = "/data/vhan.db"
+    db_path: str = "/data/sd-han.db"
     _db: Optional[aiosqlite.Connection] = None
 
     async def init(self):
@@ -263,11 +263,11 @@ class NodeStore:
 # =============================================
 
 # Load config first
-config_path = os.environ.get("VHAN_CONFIG", "/etc/vhan/config.yaml")
+config_path = os.environ.get("SD-HAN_CONFIG", "/etc/sd-han/config.yaml")
 config = CoordinatorConfig.from_file(config_path)
 
 # Global state - use config for db_path
-node_store = NodeStore(db_path=os.environ.get("VHAN_DB_PATH", "/tmp/vhan.db"))
+node_store = NodeStore(db_path=os.environ.get("SD-HAN_DB_PATH", "/tmp/sd-han.db"))
 
 # Configure logging
 logging.basicConfig(
@@ -281,7 +281,7 @@ logger = logging.getLogger("coordinator")
 async def lifespan(app: FastAPI):
     """Application lifespan manager"""
     # Startup
-    logger.info("Starting VHAN Coordinator...")
+    logger.info("Starting SD-HAN Coordinator...")
     await node_store.init()
     logger.info(f"Database initialized at {node_store.db_path}")
     logger.info(f"Subnet: {config.subnet_network}")
@@ -295,8 +295,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="VHAN Coordinator",
-    description="VHAN Node Coordination Server",
+    title="SD-HAN Coordinator",
+    description="SD-HAN Node Coordination Server",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -547,7 +547,7 @@ if __name__ == "__main__":
     import uvicorn
 
     # Load config
-    config_path = os.environ.get("VHAN_CONFIG", "/etc/vhan/config.yaml")
+    config_path = os.environ.get("SD-HAN_CONFIG", "/etc/sd-han/config.yaml")
     config = CoordinatorConfig.from_file(config_path)
 
     logger.info(f"Starting coordinator on {config.host}:{config.port}")

@@ -1,6 +1,6 @@
-// vhan-daemon is the VHAN service daemon.
+// sd-han-daemon is the SD-HAN service daemon.
 //
-// This daemon manages the WireGuard tunnel, coordinates with the VHAN
+// This daemon manages the WireGuard tunnel, coordinates with the SD-HAN
 // coordinator, handles NAT traversal, and exposes a UNIX socket API
 // for the CLI tool.
 package main
@@ -15,10 +15,10 @@ import (
 	"syscall"
 	"time"
 
-	"vhan/internal/config"
-	"vhan/internal/platform"
-	"vhan/pkg/socket"
-	"vhan/pkg/types"
+	"sd-han/internal/config"
+	"sd-han/internal/platform"
+	"sd-han/pkg/socket"
+	"sd-han/pkg/types"
 )
 
 var (
@@ -36,7 +36,7 @@ func main() {
 	flag.Parse()
 
 	if *versionFlag {
-		fmt.Printf("VHAN Daemon v%s (%s, %s)\n", version, commit, date)
+		fmt.Printf("SD-HAN Daemon v%s (%s, %s)\n", version, commit, date)
 		os.Exit(0)
 	}
 
@@ -69,7 +69,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	fmt.Printf("VHAN Daemon v%s started\n", version)
+	fmt.Printf("SD-HAN Daemon v%s started\n", version)
 	fmt.Printf("Config: node_id=%s, alias_ip=%s\n", cfg.NodeID, cfg.AliasIP)
 
 	// Handle shutdown

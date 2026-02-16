@@ -1,5 +1,5 @@
 # =============================================
-# VHAN Test Environment Makefile
+# SD-HAN Test Environment Makefile
 # =============================================
 
 # Directory for tests
@@ -28,7 +28,7 @@ GOARCH ?= amd64
 
 help:
 	@echo ""
-	@echo "VHAN Test Environment"
+	@echo "SD-HAN Test Environment"
 	@echo "========================"
 	@echo ""
 	@echo "Targets:"
@@ -60,7 +60,7 @@ help:
 # =============================================
 
 up: build
-	@echo "$(GREEN)Starting VHAN test environment...$(NC)"
+	@echo "$(GREEN)Starting SD-HAN test environment...$(NC)"
 	$(DOCKER_COMPOSE) up -d
 
 down:
@@ -73,11 +73,11 @@ build:
 
 build-cli:
 	@echo "$(GREEN)Building CLI binary for $(GOOS)/$(GOARCH)...$(NC)"
-	cd $(ROOT_DIR) && CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) go build -o bin/vhan-cli-$(GOOS)-$(GOARCH) ./cmd/cli
+	cd $(ROOT_DIR) && CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) go build -o bin/sd-han-cli-$(GOOS)-$(GOARCH) ./cmd/cli
 
 build-daemon:
 	@echo "$(GREEN)Building daemon binary for $(GOOS)/$(GOARCH)...$(NC)"
-	cd $(ROOT_DIR) && CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) go build -o bin/vhan-daemon-$(GOOS)-$(GOARCH) ./cmd/daemon
+	cd $(ROOT_DIR) && CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) go build -o bin/sd-han-daemon-$(GOOS)-$(GOARCH) ./cmd/daemon
 
 build-all: build-cli build-daemon
 	@echo "$(GREEN)All binaries built in bin/ directory$(NC)"
