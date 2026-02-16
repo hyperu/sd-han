@@ -41,9 +41,12 @@ type platform struct {
 // NewPlatform creates a platform-specific implementation.
 func NewPlatform(wgInterface string) Platform {
 	if wgInterface == "" {
-		if runtime.GOOS == "darwin" {
+		switch runtime.GOOS {
+		case "darwin":
 			wgInterface = "utun0"
-		} else {
+		case "freebsd":
+			wgInterface = "wg0"
+		default:
 			wgInterface = "wg0"
 		}
 	}
@@ -56,60 +59,77 @@ func NewPlatform(wgInterface string) Platform {
 
 // ConfigureWireGuard sets up WireGuard interface.
 func (p *platform) ConfigureWireGuard() error {
-	if runtime.GOOS == "darwin" {
-		// macOS uses wg-quick or WireGuard app
-		return nil
-	}
-	// Linux: interface will be created by wireguard-go
 	return nil
 }
 
 // AddRoute adds a route to the specified destination.
 func (p *platform) AddRoute(cidr, via string) error {
-	if runtime.GOOS == "darwin" {
+	switch runtime.GOOS {
+	case "darwin":
 		return p.addRouteDarwin(cidr, via)
+	case "freebsd":
+		return p.addRouteFreeBSD(cidr, via)
+	default:
+		return p.addRouteLinux(cidr, via)
 	}
-	return p.addRouteLinux(cidr, via)
 }
 
 // RemoveRoute removes a route to the specified destination.
 func (p *platform) RemoveRoute(cidr string) error {
-	if runtime.GOOS == "darwin" {
+	switch runtime.GOOS {
+	case "darwin":
 		return p.removeRouteDarwin(cidr)
+	case "freebsd":
+		return p.removeRouteFreeBSD(cidr)
+	default:
+		return p.removeRouteLinux(cidr)
 	}
-	return p.removeRouteLinux(cidr)
 }
 
 // ConfigureNAT configures NAT.
 func (p *platform) ConfigureNAT() error {
-	if runtime.GOOS == "darwin" {
+	switch runtime.GOOS {
+	case "darwin":
 		return nil
+	case "freebsd":
+		return nil
+	default:
+		return p.configureNATLinux()
 	}
-	return p.configureNATLinux()
 }
 
 // DisableNAT disables NAT.
 func (p *platform) DisableNAT() error {
-	if runtime.GOOS == "darwin" {
+	switch runtime.GOOS {
+	case "darwin", "freebsd":
 		return nil
+	default:
+		return p.disableNATLinux()
 	}
-	return p.disableNATLinux()
 }
 
 // GetDefaultGateway returns the default gateway IP.
 func (p *platform) GetDefaultGateway() (string, error) {
-	if runtime.GOOS == "darwin" {
+	switch runtime.GOOS {
+	case "darwin":
 		return p.getDefaultGatewayDarwin()
+	case "freebsd":
+		return p.getDefaultGatewayFreeBSD()
+	default:
+		return p.getDefaultGatewayLinux()
 	}
-	return p.getDefaultGatewayLinux()
 }
 
 // GetOutboundInterface returns the outbound interface name.
 func (p *platform) GetOutboundInterface() (string, error) {
-	if runtime.GOOS == "darwin" {
+	switch runtime.GOOS {
+	case "darwin":
 		return p.getOutboundInterfaceDarwin()
+	case "freebsd":
+		return p.getOutboundInterfaceFreeBSD()
+	default:
+		return p.getOutboundInterfaceLinux()
 	}
-	return p.getOutboundInterfaceLinux()
 }
 
 // GetLocalIPs returns all local IP addresses.
@@ -119,34 +139,44 @@ func (p *platform) GetLocalIPs() ([]netip.Addr, error) {
 
 // SetupFirewall sets up firewall rules.
 func (p *platform) SetupFirewall() error {
-	if runtime.GOOS == "darwin" {
+	switch runtime.GOOS {
+	case "darwin", "freebsd":
 		return nil
+	default:
+		return p.setupFirewallLinux()
 	}
-	return p.setupFirewallLinux()
 }
 
 // ResetFirewall resets firewall rules.
 func (p *platform) ResetFirewall() error {
-	if runtime.GOOS == "darwin" {
+	switch runtime.GOOS {
+	case "darwin", "freebsd":
 		return nil
+	default:
+		return p.resetFirewallLinux()
 	}
-	return p.resetFirewallLinux()
 }
 
 // EnableIPForwarding enables IP forwarding.
 func (p *platform) EnableIPForwarding() error {
-	if runtime.GOOS == "darwin" {
+	switch runtime.GOOS {
+	case "darwin":
 		return nil
+	case "freebsd":
+		return p.enableIPForwardingFreeBSD()
+	default:
+		return p.enableIPForwardingLinux()
 	}
-	return p.enableIPForwardingLinux()
 }
 
 // DisableIPForwarding disables IP forwarding.
 func (p *platform) DisableIPForwarding() error {
-	if runtime.GOOS == "darwin" {
+	switch runtime.GOOS {
+	case "darwin", "freebsd":
 		return nil
+	default:
+		return p.disableIPForwardingLinux()
 	}
-	return p.disableIPForwardingLinux()
 }
 
 // WaitForInterface waits for a network interface.
@@ -156,10 +186,12 @@ func (p *platform) WaitForInterface(name string, timeout int) error {
 
 // GetPublicIP returns the public IP address.
 func (p *platform) GetPublicIP() (string, error) {
-	if runtime.GOOS == "darwin" {
-		return "", fmt.Errorf("not implemented on macOS")
+	switch runtime.GOOS {
+	case "darwin", "freebsd":
+		return "", fmt.Errorf("not implemented on %s", runtime.GOOS)
+	default:
+		return p.getPublicIPLinux()
 	}
-	return p.getPublicIPLinux()
 }
 
 // =============================================
@@ -326,7 +358,6 @@ func (p *platform) getDefaultGatewayDarwin() (string, error) {
 }
 
 func (p *platform) getOutboundInterfaceDarwin() (string, error) {
-	// Get the default interface using route get
 	cmd := exec.Command("route", "get", "default")
 	output, err := cmd.CombinedOutput()
 	if err != nil {
@@ -341,30 +372,101 @@ func (p *platform) getOutboundInterfaceDarwin() (string, error) {
 }
 
 // =============================================
+// FreeBSD-specific implementations
+// =============================================
+
+func (p *platform) addRouteFreeBSD(cidr, via string) error {
+	args := []string{"route", "add"}
+	if via != "" {
+		args = append(args, "-gateway", via)
+	}
+	args = append(args, cidr)
+
+	cmd := exec.Command("route", args...)
+	_, err := cmd.CombinedOutput()
+	return err
+}
+
+func (p *platform) removeRouteFreeBSD(cidr string) error {
+	cmd := exec.Command("route", "delete", cidr)
+	_, err := cmd.CombinedOutput()
+	return err
+}
+
+func (p *platform) getDefaultGatewayFreeBSD() (string, error) {
+	cmd := exec.Command("route", "get", "default")
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		return "", err
+	}
+	re := regexp.MustCompile(`gateway: (\d+\.\d+\.\d+\.\d+)`)
+	matches := re.FindStringSubmatch(string(output))
+	if len(matches) < 2 {
+		return "", fmt.Errorf("no default gateway found")
+	}
+	return matches[1], nil
+}
+
+func (p *platform) getOutboundInterfaceFreeBSD() (string, error) {
+	cmd := exec.Command("route", "get", "default")
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		return "em0", nil
+	}
+	re := regexp.MustCompile(`interface: (\S+)`)
+	matches := re.FindStringSubmatch(string(output))
+	if len(matches) < 2 {
+		return "em0", nil
+	}
+	return matches[1], nil
+}
+
+func (p *platform) enableIPForwardingFreeBSD() error {
+	// FreeBSD uses sysctl for IP forwarding
+	cmd := exec.Command("sysctl", "net.inet.ip.forwarding=1")
+	_, err := cmd.CombinedOutput()
+	return err
+}
+
+// =============================================
 // Helper functions
 // =============================================
 
 // GetInterfaceIP returns the IP address of the specified interface.
 func GetInterfaceIP(interfaceName string) (string, error) {
-	if runtime.GOOS == "darwin" {
+	switch runtime.GOOS {
+	case "darwin":
 		cmd := exec.Command("ipconfig", "getifaddr", interfaceName)
 		output, err := cmd.CombinedOutput()
 		if err != nil {
 			return "", err
 		}
 		return strings.TrimSpace(string(output)), nil
+	case "freebsd":
+		cmd := exec.Command("ifconfig", interfaceName)
+		output, err := cmd.CombinedOutput()
+		if err != nil {
+			return "", err
+		}
+		re := regexp.MustCompile(`inet (\d+\.\d+\.\d+\.\d+)`)
+		matches := re.FindStringSubmatch(string(output))
+		if len(matches) < 2 {
+			return "", fmt.Errorf("no IP found for %s", interfaceName)
+		}
+		return matches[1], nil
+	default:
+		cmd := exec.Command("ip", "addr", "show", interfaceName)
+		output, err := cmd.CombinedOutput()
+		if err != nil {
+			return "", fmt.Errorf("failed to get interface info: %w", err)
+		}
+		re := regexp.MustCompile(`inet (\d+\.\d+\.\d+\.\d+)`)
+		matches := re.FindStringSubmatch(string(output))
+		if len(matches) < 2 {
+			return "", fmt.Errorf("no IP address found for interface %s", interfaceName)
+		}
+		return matches[1], nil
 	}
-	cmd := exec.Command("ip", "addr", "show", interfaceName)
-	output, err := cmd.CombinedOutput()
-	if err != nil {
-		return "", fmt.Errorf("failed to get interface info: %w", err)
-	}
-	re := regexp.MustCompile(`inet (\d+\.\d+\.\d+\.\d+)`)
-	matches := re.FindStringSubmatch(string(output))
-	if len(matches) < 2 {
-		return "", fmt.Errorf("no IP address found for interface %s", interfaceName)
-	}
-	return matches[1], nil
 }
 
 // IsProcessRunning checks if a process with the given name is running.

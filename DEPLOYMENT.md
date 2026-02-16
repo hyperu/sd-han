@@ -1,6 +1,6 @@
 # SD-HAN Deployment Guide
 
-This guide covers deploying SD-HAN (Software-Defined LAN) in production.
+This guide covers deploying SD-HAN (Software-Defined Home Area Network) in production.
 
 ## Overview
 
@@ -20,19 +20,67 @@ SD-HAN is a WireGuard-based virtual LAN solution that enables secure peer-to-pee
                           P2P via UDP Hole Punching
 ```
 
-## Prerequisites
+## Supported Platforms
 
-### Coordinator Server
-- Python 3.10+
-- 1GB RAM minimum
-- SQLite (built-in)
-- Network access on port 51821
+### Platform Support Matrix
 
-### Client Nodes
-- Linux (kernel 5.0+ recommended)
-- Go 1.25+
-- Root/sudo access for network configuration
-- WireGuard tools (`wg`, `wg-quick`) or `wireguard-go`
+| Platform | Version | Service Manager | WireGuard Mode | Status |
+|----------|---------|----------------|----------------|--------|
+| **Linux** | Kernel 5.4+ (5.0+ rec.) | systemd | Native/Userspace | ✅ Full |
+| **macOS** | 12+ (Monterey) | launchd | Userspace | ✅ Full |
+| **Windows** | 10 1903+ / Server 2016+ | NSSM | Userspace | ✅ Full |
+| **FreeBSD** | 13.0+ | rc.d | Userspace | ✅ Full |
+
+### Version Details
+
+#### Linux
+- **Kernel**: 5.4+ for native WireGuard (wireguard-linux module)
+- **Older Kernels**: Use `wireguard-go` (userspace implementation)
+- **Compatible Distros**:
+  - Ubuntu 20.04+
+  - Debian 11+
+  - RHEL 8+ / CentOS 8+
+  - Fedora 34+
+  - Arch Linux
+  - openSUSE Leap 15.4+
+- **Service Manager**: systemd
+
+#### macOS
+- **Version**: 12 Monterey or later recommended (11 Big Sur minimum)
+- **Architecture**: Intel (amd64) & Apple Silicon (arm64)
+- **WireGuard**: Uses `wireguard-go` (userspace)
+- **Optional**: [WireGuard for macOS](https://www.wireguard.com/install/) for kernel module
+- **Service Manager**: launchd
+
+#### Windows
+- **Version**: Windows 10 1903+ or Windows Server 2016+
+- **Recommended**: Windows 11 / Server 2022 for best performance
+- **WireGuard**: Uses `wireguard-go` (userspace)
+- **Service Manager**: NSSM (Non-Sucking Service Manager)
+
+#### FreeBSD
+- **Version**: 13.0+ (tested), 12.x should work
+- **WireGuard**: Uses `wireguard-go` (no native kernel support)
+- **Service Manager**: rc.d
+
+### WireGuard Implementation Mode
+
+| Platform | Native Kernel Module | Userspace (wireguard-go) |
+|----------|---------------------|-------------------------|
+| Linux | ✅ kernel 5.5+ | ✅ always available |
+| macOS | ⚠️ requires external driver | ✅ default |
+| Windows | ⚠️ requires WDK | ✅ default |
+| FreeBSD | ❌ not available | ✅ default |
+
+**Note**: SD-HAN uses `wireguard-go` by default on all platforms for maximum compatibility. Native kernel modules provide better performance but require additional installation on non-Linux platforms.
+
+### Platform-Specific Documentation
+
+Detailed platform-specific guides are available:
+- [Linux (systemd)](deploy/systemd/)
+- [macOS (launchd)](deploy/launchd/README.md)
+- [Windows (NSSM)](deploy/windows/README.md)
+- [FreeBSD (rc.d)](deploy/freebsd/README.md)
 
 ## Deployment Options
 
@@ -66,24 +114,15 @@ docker run -d \
   sd-han-client
 ```
 
-### Option 2: Binary Installation
+## Platform-Specific Installation
 
-#### Build from Source
+### Linux (systemd)
+
 ```bash
-# Clone and build
-git clone https://github.com/your-org/sd-han.git
-cd sd-han
+# Build or download binaries for Linux
+make build-linux
 
-# Build daemon and CLI
-make build
-
-# Install binaries
-sudo make install
-```
-
-#### Installation
-```bash
-# Install binaries and systemd services
+# Install binaries and systemd service
 sudo make install
 
 # Create config directory
@@ -93,21 +132,200 @@ sudo cp config.yaml.example /etc/sd-han/config.yaml
 # Enable and start service
 sudo systemctl enable sd-han-daemon
 sudo systemctl start sd-han-daemon
+
+# Check status
+sudo systemctl status sd-han-daemon
+
+# View logs
+sudo journalctl -u sd-han-daemon -f
 ```
 
-### Option 3: Systemd Service (from source)
-
-Service files are included in `deploy/systemd/`:
-
+**Manual Service Installation:**
 ```bash
-# Install systemd service (from repository root)
-sudo make install-systemd
-
-# Or manually install:
 sudo cp deploy/systemd/sd-han-daemon.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable sd-han-daemon
 sudo systemctl start sd-han-daemon
+```
+
+### macOS (launchd)
+
+```bash
+# Build for macOS
+make build-darwin
+
+# Create directories
+mkdir -p ~/Library/LaunchAgents
+mkdir -p /var/log/sd-han
+mkdir -p /etc/sd-han
+
+# Copy binary
+cp bin/sd-han-daemon-darwin-amd64 /usr/local/bin/sd-han-daemon
+cp bin/sd-han-cli-darwin-amd64 /usr/local/bin/sd-han-cli
+
+# Install launchd plist (per-user)
+cp deploy/launchd/com.sd-han.daemon.plist ~/Library/LaunchAgents/
+
+# Or for system-wide (requires root)
+sudo cp deploy/launchd/com.sd-han.daemon.plist /Library/LaunchDaemons/
+
+# Load and start service
+launchctl load ~/Library/LaunchAgents/com.sd-han.daemon.plist
+launchctl start com.sd-han.daemon
+
+# Check status
+launchctl list | grep sd-han
+
+# Manage service
+launchctl stop com.sd-han.daemon    # Stop
+launchctl start com.sd-han.daemon   # Start
+launchctl unload ~/Library/LaunchAgents/com.sd-han.daemon.plist  # Unload
+
+# View logs
+tail -f /var/log/sd-han/daemon.log
+```
+
+**Homebrew Alternative (when available):**
+```bash
+brew install sd-han
+brew services start sd-han
+brew services list
+```
+
+### Windows (NSSM)
+
+```powershell
+# Build for Windows
+make build-windows
+
+# Install NSSM (if not installed)
+choco install nssm
+
+# Create directories
+mkdir "C:\Program Files\SD-HAN"
+mkdir "C:\Program Files\SD-HAN\logs"
+
+# Copy binary
+cp bin/sd-han-daemon-windows-amd64.exe "C:\Program Files\SD-HAN\"
+cp config.yaml.example "C:\Program Files\SD-HAN\config.yaml"
+
+# Edit config.yaml with your settings
+
+# Install service using NSSM
+nssm install sd-han-daemon "C:\Program Files\SD-HAN\sd-han-daemon-windows-amd64.exe"
+nssm set sd-han-daemon AppParameters "-config C:\Program Files\SD-HAN\config.yaml"
+nssm set sd-han-daemon AppDirectory "C:\Program Files\SD-HAN"
+nssm set sd-han-daemon DisplayName "SD-HAN Daemon"
+nssm set sd-han-daemon Description "Software Defined Home Area Network - VPN daemon"
+nssm set sd-han-daemon AppStdout "C:\Program Files\SD-HAN\logs\daemon.log"
+nssm set sd-han-daemon AppStderr "C:\Program Files\SD-HAN\logs\daemon.log"
+nssm set sd-han-daemon AppExit Default 1
+
+# Start the service
+nssm start sd-han-daemon
+
+# Manage service
+nssm status sd-han-daemon      # Check status
+nssm stop sd-han-daemon        # Stop
+nssm restart sd-han-daemon      # Restart
+nssm edit sd-han-daemon         # Edit parameters
+nssm remove sd-han-daemon confirm  # Remove service
+```
+
+**Using sc.exe (built-in):**
+```powershell
+# Create service (basic, no logging)
+sc create sd-han-daemon binPath= "C:\Program Files\SD-HAN\sd-han-daemon-windows-amd64.exe -config C:\Program Files\SD-HAN\config.yaml"
+sc config sd-han-daemon start= auto
+sc start sd-han-daemon
+```
+
+### FreeBSD (rc.d)
+
+```bash
+# Build for FreeBSD
+make build-freebsd
+
+# Create directories
+sudo mkdir -p /usr/local/etc/rc.d
+sudo mkdir -p /var/log/sd-han
+sudo mkdir -p /etc/sd-han
+
+# Copy binary
+sudo cp bin/sd-han-daemon-freebsd-amd64 /usr/local/bin/sd-han-daemon
+sudo cp bin/sd-han-cli-freebsd-amd64 /usr/local/bin/sd-han-cli
+
+# Copy rc.d script
+sudo cp deploy/freebsd/sd-han /usr/local/etc/rc.d/sd-han
+sudo chmod +x /usr/local/etc/rc.d/sd-han
+
+# Copy config
+sudo cp config.yaml.example /etc/sd-han/config.yaml
+
+# Enable service
+echo 'sd_han_enable="YES"' | sudo tee -a /etc/rc.conf
+echo 'sd_han_config="/etc/sd-han/config.yaml"' | sudo tee -a /etc/rc.conf
+
+# Start service
+sudo service sd-han start
+
+# Manage service
+sudo service sd-han status    # Check status
+sudo service sd-han stop      # Stop
+sudo service sd-han restart   # Restart
+sudo service sd-han reload    # Reload config
+
+# View logs
+tail -f /var/log/sd-han/daemon.log
+```
+
+### Building All Platforms
+
+```bash
+# Build for all platforms at once
+make build-all
+
+# Or individually
+make build-linux    # Linux (amd64)
+make build-darwin   # macOS (amd64 + arm64)
+make build-windows  # Windows (amd64)
+make build-freebsd  # FreeBSD (amd64)
+```
+
+Binaries are output to `bin/` directory:
+```
+bin/
+├── sd-han-daemon-linux-amd64
+├── sd-han-cli-linux-amd64
+├── sd-han-p2p-linux-amd64
+├── sd-han-daemon-darwin-amd64
+├── sd-han-daemon-darwin-arm64
+├── sd-han-cli-darwin-amd64
+├── sd-han-cli-darwin-arm64
+├── sd-han-daemon-windows-amd64.exe
+├── sd-han-cli-windows-amd64.exe
+├── sd-han-daemon-freebsd-amd64
+└── sd-han-cli-freebsd-amd64
+```
+
+## Build from Source
+
+```bash
+# Clone and build
+git clone https://github.com/your-org/sd-han.git
+cd sd-han
+
+# Build for current platform
+make build
+
+# Or build for specific platform
+make build-linux
+make build-darwin
+make build-windows
+make build-freebsd
+
+# Build for all platforms
+make build-all
 ```
 
 ## Coordinator Setup

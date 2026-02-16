@@ -45,6 +45,10 @@ help:
 	@echo "  build-cli          - Build CLI binary"
 	@echo "  build-p2p          - Build P2P tool binary"
 	@echo "  build-all          - Build all platform binaries"
+	@echo "  build-linux        - Build for Linux"
+	@echo "  build-darwin       - Build for macOS"
+	@echo "  build-windows      - Build for Windows"
+	@echo "  build-freebsd      - Build for FreeBSD"
 	@echo ""
 	@echo "Test Targets:"
 	@echo "  test               - Run unit tests"
@@ -107,7 +111,7 @@ build-cli:
 		-ldflags "$(LDFLAGS)" \
 		$(ROOT_DIR)cmd/cli
 
-build-all: build-linux build-darwin build-windows
+build-all: build-linux build-darwin build-windows build-freebsd
 
 build-linux:
 	@echo "$(GREEN)Building for Linux...$(NC)"
@@ -129,6 +133,11 @@ build-windows:
 	$(MAKE) build-daemon GOOS=windows GOARCH=amd64
 	$(MAKE) build-cli GOOS=windows GOARCH=amd64
 	$(MAKE) build-p2p GOOS=windows GOARCH=amd64
+
+build-freebsd:
+	@echo "$(GREEN)Building for FreeBSD...$(NC)"
+	$(MAKE) build-daemon GOOS=freebsd GOARCH=amd64
+	$(MAKE) build-cli GOOS=freebsd GOARCH=amd64
 
 # =============================================
 # Test Targets
