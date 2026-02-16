@@ -43,6 +43,7 @@ help:
 	@echo "  build              - Build all binaries"
 	@echo "  build-daemon       - Build daemon binary"
 	@echo "  build-cli          - Build CLI binary"
+	@echo "  build-p2p          - Build P2P tool binary"
 	@echo "  build-all          - Build all platform binaries"
 	@echo ""
 	@echo "Test Targets:"
@@ -112,18 +113,22 @@ build-linux:
 	@echo "$(GREEN)Building for Linux...$(NC)"
 	$(MAKE) build-daemon GOOS=linux GOARCH=amd64
 	$(MAKE) build-cli GOOS=linux GOARCH=amd64
+	$(MAKE) build-p2p GOOS=linux GOARCH=amd64
 
 build-darwin:
 	@echo "$(GREEN)Building for macOS...$(NC)"
 	$(MAKE) build-daemon GOOS=darwin GOARCH=amd64
 	$(MAKE) build-cli GOOS=darwin GOARCH=amd64
+	$(MAKE) build-p2p GOOS=darwin GOARCH=amd64
 	$(MAKE) build-daemon GOOS=darwin GOARCH=arm64
 	$(MAKE) build-cli GOOS=darwin GOARCH=arm64
+	$(MAKE) build-p2p GOOS=darwin GOARCH=arm64
 
 build-windows:
 	@echo "$(GREEN)Building for Windows...$(NC)"
 	$(MAKE) build-daemon GOOS=windows GOARCH=amd64
 	$(MAKE) build-cli GOOS=windows GOARCH=amd64
+	$(MAKE) build-p2p GOOS=windows GOARCH=amd64
 
 # =============================================
 # Test Targets

@@ -53,13 +53,13 @@ func main() {
 	}
 
 	// Create platform interface
-	linuxPlatform := platform.NewLinuxPlatform(cfg.WireGuard.Interface)
+	p := platform.NewPlatform(cfg.WireGuard.Interface)
 
 	// Create socket server
 	srv := socket.NewServer(*socketPath)
 
 	// Register handlers
-	srv.RegisterHandler(socket.CmdGetStatus, handleGetStatus(cfg, linuxPlatform))
+	srv.RegisterHandler(socket.CmdGetStatus, handleGetStatus(cfg, p))
 	srv.RegisterHandler(socket.CmdGetPeers, handleGetPeers)
 	srv.RegisterHandler(socket.CmdGetConfig, handleGetConfig(cfg))
 
@@ -92,7 +92,7 @@ func main() {
 }
 
 // handleGetStatus returns the current daemon status.
-func handleGetStatus(cfg *types.Config, p *platform.LinuxPlatform) socket.RequestHandler {
+func handleGetStatus(cfg *types.Config, p platform.Platform) socket.RequestHandler {
 	return func(req *socket.Request) (*socket.Response, error) {
 		// Get public IP if available
 		var publicIP string
