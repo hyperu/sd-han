@@ -1,0 +1,26 @@
+#!/bin/sh
+#
+# $FreeBSD$
+#
+
+# PROVIDE: sd_han
+# REQUIRE: networking
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name="sd_han"
+rcvar="sd_han_enable"
+
+command="/usr/local/bin/sd-han-daemon"
+command_args="-config /etc/sd-han/config.yaml"
+pidfile="/var/run/sd-han/sd-han.pid"
+
+# Load rc.conf variables
+load_rc_config $name
+
+# Default settings
+sd_han_user="${sd_han_user:-root}"
+sd_han_log="${sd_han_log:-/var/log/sd-han/daemon.log}"
+
+run_rc_command "$1"
