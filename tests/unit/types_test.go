@@ -78,27 +78,6 @@ func TestNATType(t *testing.T) {
 	}
 }
 
-func TestNATTypeCanPunch(t *testing.T) {
-	tests := []struct {
-		natType types.NATType
-		canPunch bool
-	}{
-		{types.NATFullCone, true},
-		{types.NATPortRestricted, true},
-		{types.NATPublic, true},
-		{types.NATSymmetric, false},
-		{types.NATUnknown, false},
-	}
-
-	for _, tc := range tests {
-		t.Run(string(tc.natType), func(t *testing.T) {
-			if tc.natType.CanPunch() != tc.canPunch {
-				t.Errorf("Expected CanPunch() = %v for %s", tc.canPunch, tc.natType)
-			}
-		})
-	}
-}
-
 // =============================================
 // Test Peer State Serialization
 // =============================================
@@ -302,72 +281,19 @@ func TestWireGuardKeyFormat(t *testing.T) {
 // Test Config Validation
 // =============================================
 
-func TestConfigValidation(t *testing.T) {
-	tests := []struct {
-		name    string
-		cfg     *types.Config
-		wantErr bool
-	}{
-		{
-			name: "valid config",
-			cfg: &types.Config{
-				NodeID:  "test-node",
-				AliasIP: "10.10.170.1",
-				Subnet:  "10.10.170.0/24",
-				Coordinator: types.CoordinatorCfg{
-					URL: "http://localhost:51821",
-				},
-				WireGuard: types.WireGuardCfg{
-					ListenPort: 51820,
-				},
-				NAT: types.NATCfg{
-					PunchCount:        10,
-					KeepaliveInterval: 20,
-				},
-				MTU: types.MTUCfg{
-					Mode: "auto",
-				},
-			},
-			wantErr: false,
-		},
-		{
-			name: "missing node_id",
-			cfg: &types.Config{
-				NodeID:  "",
-				AliasIP: "10.10.170.1",
-				Subnet:  "10.10.170.0/24",
-			},
-			wantErr: true,
-		},
-		{
-			name: "missing alias_ip",
-			cfg: &types.Config{
-				NodeID:  "test-node",
-				AliasIP: "",
-				Subnet:  "10.10.170.0/24",
-			},
-			wantErr: true,
-		},
-		{
-			name: "invalid port",
-			cfg: &types.Config{
-				NodeID:  "test-node",
-				AliasIP: "10.10.170.1",
-				Subnet:  "10.10.170.0/24",
-				WireGuard: types.WireGuardCfg{
-					ListenPort: 70000, // Invalid
-				},
-			},
-			wantErr: true,
-		},
-	}
+// Note: TestConfigValidation is in config_test.go
+// to avoid import cycles since it uses internal/config
 
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			err := tc.cfg.Validate()
-			if (err != nil) != tc.wantErr {
-				t.Errorf("Config.Validate() error = %v, wantErr %v", err, tc.wantErr)
-			}
-		})
-	}
-}
+// =============================================
+// Test Connection Status Enum
+// =============================================
+
+// Note: TestConnectionStatus and TestConnectionStatusIsConnected are in nat_test.go
+// to avoid import cycles since they use types.ConnectionStatus
+
+// =============================================
+// Test NAT Type Enum
+// =============================================
+
+// Note: TestNATType and TestNATTypeCanPunch are in nat_test.go
+// to avoid import cycles since they use types.NATType

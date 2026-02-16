@@ -474,7 +474,16 @@ func IsProcessRunning(name string) (bool, error) {
 	cmd := exec.Command("pgrep", "-x", name)
 	output, err := cmd.CombinedOutput()
 	if err != nil {
-		if strings.Contains(string(output), "no process found") {
+		// pgrep returns exit code 1 when no process matches
+		// Check if this is an exit error with exit code 1
+		if exitErr, ok := err.(*exec.ExitError); ok {
+			if exitErr.ExitCode() == 1 {
+				return false, nil
+			}
+		}
+		// Also check output for "no process found" message
+		outputStr := string(output)
+		if strings.Contains(outputStr, "no process found") {
 			return false, nil
 		}
 		return false, err

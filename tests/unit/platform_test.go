@@ -85,8 +85,8 @@ func TestGetHostname(t *testing.T) {
 
 func TestIsProcessRunning(t *testing.T) {
 	// Test with a non-existent process
-	// pgrep returns exit code 1 when no process matches, which is expected
-	running, err := platform.IsProcessRunning("this-process-should-not-exist-12345")
+	// Use a short name since pgrep has issues with patterns > 15 chars
+	running, err := platform.IsProcessRunning("nonexistent-proc")
 	if err != nil {
 		// pgrep returns exit code 1 when no match found - this is expected behavior
 		// The function should handle this and return (false, nil)
