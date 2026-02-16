@@ -1,0 +1,25 @@
+# Dockerfile for test client
+FROM golang:1.21-alpine AS builder
+
+WORKDIR /build
+
+# Copy source
+COPY . .
+
+# Build the daemon
+RUN CGO_ENABLED=0 GOOS=linux go build -o sdhan-daemon ./cmd/daemon
+RUN CGO_ENABLED=0 GOOS=linux go build -o sdhan-cli ./cmd/cli
+
+# Final image
+FROM alpine:latest
+
+RUN apk add --no-cache curl wireguard-tools iptables
+
+WORKDIR /app
+
+COPY --from=builder /build/sdhan-daemon /app/
+COPY --from=builder /build/sdhan-cli /app/
+
+ENV PATH="/app:${PATH}"
+
+ENTRYPOINT ["tail", "-f", "/dev/null"]

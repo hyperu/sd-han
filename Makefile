@@ -294,3 +294,24 @@ stop-services:
 release: clean build-all
 	@echo "$(GREEN)Release artifacts created in bin/$(NC)"
 	@ls -la $(BIN_DIR)/
+
+# =============================================
+# AI Helper Targets
+# =============================================
+
+verify-all: deps tidy build test lint vet
+	@echo "$(GREEN)All verifications passed!$(NC)"
+
+ai-status:
+	@echo "AI Agent Status Check"
+	@echo "===================="
+	@echo ""
+	@echo "Go version: $$(go version)"
+	@echo "Modules: $$(go list -m all | wc -l) dependencies"
+	@echo "Test files: $$(find . -name '*_test.go' | wc -l)"
+	@echo "Source files: $$(find . -name '*.go' ! -path './vendor/*' ! -name '*_test.go' | wc -l)"
+	@echo ""
+	@echo "Quick checks:"
+	@go build ./... && echo "  [✓] Code compiles" || echo "  [✗] Build failed"
+	@go vet ./... 2>/dev/null && echo "  [✓] Vet passed" || echo "  [✗] Vet issues"
+	@go mod download && echo "  [✓] Dependencies OK" || echo "  [✗] Dependency issues"

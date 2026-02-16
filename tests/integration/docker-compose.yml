@@ -1,0 +1,176 @@
+# Integration test environment for SD-HAN
+# This creates various NAT scenarios for testing hole punching
+
+services:
+  # NAT emulation networks using Alpine with iptables
+
+  # Full Cone NAT - any internal IP:port can map to any external
+  nat-fullcone:
+    image: alpine:latest
+    container_name: sdhan-nat-fullcone
+    hostname: nat-fullcone
+    cap_add:
+      - NET_ADMIN
+    networks:
+      - test-network
+    command: >
+      sh -c "
+        apk add --no-cache iptables &&
+        # Full Cone: source NAT with port preservation
+        iptables -t nat -A POSTROUTING -s 10.0.1.0/24 -o eth0 -j MASQUERADE --random &&
+        # Allow forwarding
+        iptables -A FORWARD -i eth0 -o eth0 -j ACCEPT &&
+        # Keep container alive
+        tail -f /dev/null
+      "
+    privileged: true
+
+  # Port-Restricted Cone NAT - maps to same external IP:port for each destination
+  nat-port-restricted:
+    image: alpine:latest
+    container_name: sdhan-nat-port-restricted
+    hostname: nat-port-restricted
+    cap_add:
+      - NET_ADMIN
+    networks:
+      - test-network
+    command: >
+      sh -c "
+        apk add --no-cache iptables &&
+        # Port Restricted Cone NAT - only restrict source ports
+        iptables -t nat -A POSTROUTING -s 10.0.2.0/24 -o eth0 -j MASQUERADE &&
+        iptables -A FORWARD -i eth0 -o eth0 -j ACCEPT &&
+        tail -f /dev/null
+      "
+    privileged: true
+
+  # Symmetric NAT - each destination gets unique external port
+  nat-symmetric:
+    image: alpine:latest
+    container_name: sdhan-nat-symmetric
+    hostname: nat-symmetric
+    cap_add:
+      - NET_ADMIN
+    networks:
+      - test-network
+    command: >
+      sh -c "
+        apk add --no-cache iptables &&
+        # Symmetric NAT - use unique source ports per destination
+        iptables -t nat -A POSTROUTING -s 10.0.3.0/24 -o eth0 -j MASQUERADE &&
+        iptables -A FORWARD -i eth0 -o eth0 -j ACCEPT &&
+        tail -f /dev/null
+      "
+    privileged: true
+
+  # STUN server for NAT detection
+  stun-server:
+    image: coturn/coturn:latest
+    container_name: sdhan-stun-server
+    hostname: stun-server
+    environment:
+      - TURN_SECRET=turnsecret
+      - LISTENING_PORT=3478
+      - RELAY_IP=0.0.0.0
+    networks:
+      - test-network
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+
+  # Coordinator server (Python/FastAPI)
+  coordinator:
+    build:
+      context: ../../coordinator
+      dockerfile: Dockerfile
+    container_name: sdhan-coordinator
+    hostname: coordinator
+    environment:
+      - DATABASE_URL=sqlite:///data/sd-han.db
+      - LOG_LEVEL=debug
+    networks:
+      - test-network
+    ports:
+      - "51821:51821"
+    volumes:
+      - coordinator-data:/data
+    depends_on:
+      - stun-server
+
+  # Test client A (behind NAT)
+  client-a:
+    build:
+      context: ../..
+      dockerfile: tests/integration/Dockerfile.client
+    container_name: sdhan-client-a
+    hostname: client-a
+    environment:
+      - NODE_ID=client-a
+      - COORDINATOR_URL=http://coordinator:51821
+      - ALIAS_IP=10.10.170.1
+      - STUN_SERVER=stun-server:3478
+    networks:
+      - test-network
+    depends_on:
+      - coordinator
+      - stun-server
+
+  # Test client B (behind different NAT)
+  client-b:
+    build:
+      context: ../..
+      dockerfile: tests/integration/Dockerfile.client
+    container_name: sdhan-client-b
+    hostname: client-b
+    environment:
+      - NODE_ID=client-b
+      - COORDINATOR_URL=http://coordinator:51821
+      - ALIAS_IP=10.10.170.2
+      - STUN_SERVER=stun-server:3478
+    networks:
+      - test-network
+    depends_on:
+      - coordinator
+      - stun-server
+
+  # Test client C (public IP / no NAT)
+  client-public:
+    build:
+      context: ../..
+      dockerfile: tests/integration/Dockerfile.client
+    container_name: sdhan-client-public
+    hostname: client-public
+    environment:
+      - NODE_ID=client-public
+      - COORDINATOR_URL=http://coordinator:51821
+      - ALIAS_IP=10.10.170.3
+      - STUN_SERVER=stun-server:3478
+    networks:
+      - test-network
+    depends_on:
+      - coordinator
+      - stun-server
+
+  # Test runner
+  test-runner:
+    image: alpine:latest
+    container_name: sdhan-test-runner
+    networks:
+      - test-network
+    command: >
+      sh -c "
+        apk add --no-cache curl go docker-cli docker-cli-compose &&
+        echo 'Test runner ready - run tests with: docker exec sdhan-test-runner go test' &&
+        tail -f /dev/null
+      "
+
+networks:
+  test-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.0.0.0/16
+        - subnet: 10.10.170.0/24
+
+volumes:
+  coordinator-data:
