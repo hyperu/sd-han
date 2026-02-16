@@ -1,0 +1,40 @@
+[Unit]
+Description=SD-LAN Coordinator Server - Peer Discovery Service
+Documentation=https://github.com/your-org/sd-lan
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/sd-lan/coordinator/main.py
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=5
+User=sd-lan
+Group=sd-lan
+WorkingDirectory=/opt/sd-lan
+
+# Environment variables
+Environment=SD_LAN_CONFIG=/etc/sd-lan/coordinator.yaml
+Environment=SD_LAN_DB_PATH=/var/lib/sd-lan/coordinator.db
+Environment=SD_LAN_SUBNET=10.10.170.0/24
+Environment=SD_LAN_LISTEN_HOST=0.0.0.0
+Environment=SD_LAN_LISTEN_PORT=51821
+
+# Security hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/sd-lan /var/log/sd-lan /opt/sd-lan
+
+# Resource limits
+LimitNOFILE=65536
+LimitNPROC=4096
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sd-lan-coordinator
+
+[Install]
+WantedBy=multi-user.target
