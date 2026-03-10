@@ -1,0 +1,2 @@
+7c9b05bd2ad13f25387587d66f07664329c582f457affd763d6c4c932ff409ed  sdhan-coordinator-linux-amd64-v2.0.2.tar.gz
+db28907b903c9e3d527d8a06b70e0c1c82eab4a2fc8b175f6136a589ca0c4931  sdhan-daemon-linux-amd64-v2.0.2.tar.gz

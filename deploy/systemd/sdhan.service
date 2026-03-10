@@ -6,8 +6,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/sdhan \
-  --config /etc/sdhand/config.yaml
+ExecStart=/usr/local/bin/sdhan-daemon --config /etc/sdhan/config.yaml
 ExecReload=/bin/kill -HUP $MAINPID
 Restart=always
 RestartSec=5
@@ -16,11 +15,16 @@ Group=root
 
 # Security hardening disabled for development
 ProtectSystem=no
-ReadWritePaths=/var/run/sdhand /var/log/sdhand /etc/sdhand /etc/wireguard
+ReadWritePaths=/var/run/sdhan /var/log/sdhan /etc/sdhan /etc/wireguard
 
 # Resource limits
 LimitNOFILE=65536
 LimitNPROC=4096
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sdhan-daemon
 
 [Install]
 WantedBy=multi-user.target

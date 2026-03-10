@@ -1,0 +1,36 @@
+[Unit]
+Description=SDHAN Coordinator Server - Peer Discovery Service
+Documentation=https://github.com/your-org/sdhan
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/sdhan-coordinator --port 51821 --host 0.0.0.0 --subnet 10.10.170.0/24 --db /var/lib/sdhan/coordinator.json
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=5
+User=sdhan
+Group=sdhan
+WorkingDirectory=/var/lib/sdhan
+
+# Environment variables
+Environment=SDHAN_LOG_LEVEL=info
+
+# Security hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/sdhan /var/log/sdhan
+
+# Resource limits
+LimitNOFILE=65536
+LimitNPROC=4096
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sdhan-coordinator
+
+[Install]
+WantedBy=multi-user.target

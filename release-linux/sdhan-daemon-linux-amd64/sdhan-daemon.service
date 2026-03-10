@@ -1,0 +1,30 @@
+[Unit]
+Description=SDHAN Daemon - WireGuard-based SD-WAN Solution
+Documentation=https://github.com/your-org/sdhan
+After=network.target network-online.target wireguard.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/sdhan-daemon --config /etc/sdhan/config.yaml
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=5
+User=root
+Group=root
+
+# Security hardening disabled for development
+ProtectSystem=no
+ReadWritePaths=/var/run/sdhan /var/log/sdhan /etc/sdhan /etc/wireguard
+
+# Resource limits
+LimitNOFILE=65536
+LimitNPROC=4096
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sdhan-daemon
+
+[Install]
+WantedBy=multi-user.target
