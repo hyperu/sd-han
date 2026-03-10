@@ -1,5 +1,5 @@
 # =============================================
-# SD-HAN Makefile
+# SDHAN Makefile
 # =============================================
 
 # Directory
@@ -36,7 +36,7 @@ NC := \033[0m
 
 help:
 	@echo ""
-	@echo "$(GREEN)SD-HAN Build System$(NC)"
+	@echo "$(GREEN)SDHAN Build System$(NC)"
 	@echo "========================"
 	@echo ""
 	@echo "Build Targets:"
@@ -90,24 +90,30 @@ help:
 # Build Targets
 # =============================================
 
-build: build-daemon build-cli build-p2p
+build: build-daemon build-cli build-p2p build-coordinator
 	@echo "$(GREEN)Build complete!$(NC)"
 
 build-p2p:
 	@echo "$(GREEN)Building P2P tool for $(GOOS)/$(GOARCH)...$(NC)"
-	$(GO) build $(GOFLAGS) -o $(BIN_DIR)/sd-han-p2p-$(GOOS)-$(GOARCH) \
+	$(GO) build $(GOFLAGS) -o $(BIN_DIR)/sdhan-p2p-$(GOOS)-$(GOARCH) \
 		-ldflags "$(LDFLAGS)" \
 		$(ROOT_DIR)cmd/p2p
 
+build-coordinator:
+	@echo "$(GREEN)Building coordinator for $(GOOS)/$(GOARCH)...$(NC)"
+	$(GO) build $(GOFLAGS) -o $(BIN_DIR)/sdhan-coordinator-$(GOOS)-$(GOARCH) \
+		-ldflags "$(LDFLAGS)" \
+		$(ROOT_DIR)cmd/sdhand
+
 build-daemon:
 	@echo "$(GREEN)Building daemon for $(GOOS)/$(GOARCH)...$(NC)"
-	$(GO) build $(GOFLAGS) -o $(BIN_DIR)/sd-han-daemon-$(GOOS)-$(GOARCH) \
+	$(GO) build $(GOFLAGS) -o $(BIN_DIR)/sdhan-daemon-$(GOOS)-$(GOARCH) \
 		-ldflags "$(LDFLAGS)" \
 		$(ROOT_DIR)cmd/daemon
 
 build-cli:
 	@echo "$(GREEN)Building CLI for $(GOOS)/$(GOARCH)...$(NC)"
-	$(GO) build $(GOFLAGS) -o $(BIN_DIR)/sd-han-cli-$(GOOS)-$(GOARCH) \
+	$(GO) build $(GOFLAGS) -o $(BIN_DIR)/sdhan-cli-$(GOOS)-$(GOARCH) \
 		-ldflags "$(LDFLAGS)" \
 		$(ROOT_DIR)cmd/cli
 
@@ -118,6 +124,7 @@ build-linux:
 	$(MAKE) build-daemon GOOS=linux GOARCH=amd64
 	$(MAKE) build-cli GOOS=linux GOARCH=amd64
 	$(MAKE) build-p2p GOOS=linux GOARCH=amd64
+	$(MAKE) build-coordinator GOOS=linux GOARCH=amd64
 
 build-darwin:
 	@echo "$(GREEN)Building for macOS...$(NC)"
@@ -195,8 +202,7 @@ deps:
 
 run-coordinator:
 	@echo "$(GREEN)Running coordinator server...$(NC)"
-	@echo "$(YELLOW)Make sure Python dependencies are installed!$(NC)"
-	cd $(ROOT_DIR)coordinator && python main.py
+	cd $(ROOT_DIR) && $(GO) run ./cmd/sdhand
 
 run-daemon:
 	@echo "$(GREEN)Running daemon...$(NC)"
@@ -208,8 +214,8 @@ run-daemon:
 
 docker-build:
 	@echo "$(GREEN)Building Docker images...$(NC)"
-	cd $(ROOT_DIR)coordinator && docker build -t sd-han-coordinator .
-	cd $(ROOT_DIR) && docker build -t sd-han-client -f tests/Dockerfile.client .
+	cd $(ROOT_DIR)coordinator && docker build -t sdhan-coordinator .
+	cd $(ROOT_DIR) && docker build -t sdhan-client -f tests/Dockerfile.client .
 
 docker-run:
 	@echo "$(GREEN)Starting test environment...$(NC)"
@@ -238,29 +244,30 @@ install: install-binaries install-systemd
 
 install-binaries:
 	@echo "$(GREEN)Installing binaries to /usr/local/bin...$(NC)"
-	install -Dm755 $(BIN_DIR)/sd-han-daemon-$(GOOS)-$(GOARCH) /usr/local/bin/sd-han-daemon
-	install -Dm755 $(BIN_DIR)/sd-han-cli-$(GOOS)-$(GOARCH) /usr/local/bin/sd-han-cli
-	install -Dm755 $(BIN_DIR)/sd-han-p2p-$(GOOS)-$(GOARCH) /usr/local/bin/sd-han-p2p
+	install -Dm755 $(BIN_DIR)/sdhan-daemon-$(GOOS)-$(GOARCH) /usr/local/bin/sdhan-daemon
+	install -Dm755 $(BIN_DIR)/sdhan-cli-$(GOOS)-$(GOARCH) /usr/local/bin/sdhan-cli
+	install -Dm755 $(BIN_DIR)/sdhan-p2p-$(GOOS)-$(GOARCH) /usr/local/bin/sdhan-p2p
+	install -Dm755 $(BIN_DIR)/sdhan-coordinator-$(GOOS)-$(GOARCH) /usr/local/bin/sdhan-coordinator
 
 install-systemd:
 	@echo "$(GREEN)Installing systemd services...$(NC)"
 	@if [ -d $(ROOT_DIR)deploy/systemd ]; then \
 		mkdir -p /etc/systemd/system; \
-		install -Dm644 $(ROOT_DIR)deploy/systemd/sd-han-daemon.service /etc/systemd/system/sd-han-daemon.service; \
-		echo "$(GREEN)Installed sd-han-daemon.service$(NC)"; \
+		install -Dm644 $(ROOT_DIR)deploy/systemd/sdhan-daemon.service /etc/systemd/system/sdhan-daemon.service; \
+		echo "$(GREEN)Installed sdhan-daemon.service$(NC)"; \
 	else \
 		echo "$(YELLOW)Systemd files not found, skipping...$(NC)"; \
 	fi
 
 install-coordinator:
 	@echo "$(GREEN)Installing coordinator systemd service...$(NC)"
-	@if [ -f $(ROOT_DIR)deploy/systemd/sd-han-coordinator.service ]; then \
+	@if [ -f $(ROOT_DIR)deploy/systemd/sdhan-coordinator.service ]; then \
 		mkdir -p /etc/systemd/system; \
-		install -Dm644 $(ROOT_DIR)deploy/systemd/sd-han-coordinator.service /etc/systemd/system/sd-han-coordinator.service; \
-		mkdir -p /opt/sd-han; \
-		mkdir -p /var/lib/sd-han; \
-		mkdir -p /var/log/sd-han; \
-		echo "$(GREEN)Installed sd-han-coordinator.service$(NC)"; \
+		install -Dm644 $(ROOT_DIR)deploy/systemd/sdhan-coordinator.service /etc/systemd/system/sdhan-coordinator.service; \
+		mkdir -p /opt/sdhan; \
+		mkdir -p /var/lib/sdhan; \
+		mkdir -p /var/log/sdhan; \
+		echo "$(GREEN)Installed sdhan-coordinator.service$(NC)"; \
 	else \
 		echo "$(YELLOW)Coordinator systemd file not found, skipping...$(NC)"; \
 	fi
@@ -268,23 +275,23 @@ install-coordinator:
 enable-services:
 	@echo "$(GREEN)Enabling systemd services...$(NC)"
 	systemctl daemon-reload
-	systemctl enable sd-han-daemon
-	@if [ -f /etc/systemd/system/sd-han-coordinator.service ]; then \
-		systemctl enable sd-han-coordinator; \
+	systemctl enable sdhan-daemon
+	@if [ -f /etc/systemd/system/sdhan-coordinator.service ]; then \
+		systemctl enable sdhan-coordinator; \
 	fi
 
 start-services:
 	@echo "$(GREEN)Starting systemd services...$(NC)"
-	systemctl start sd-han-daemon
-	@if [ -f /etc/systemd/system/sd-han-coordinator.service ]; then \
-		systemctl start sd-han-coordinator; \
+	systemctl start sdhan-daemon
+	@if [ -f /etc/systemd/system/sdhan-coordinator.service ]; then \
+		systemctl start sdhan-coordinator; \
 	fi
 
 stop-services:
 	@echo "$(GREEN)Stopping systemd services...$(NC)"
-	systemctl stop sd-han-daemon
-	@if [ -f /etc/systemd/system/sd-han-coordinator.service ]; then \
-		systemctl stop sd-han-coordinator; \
+	systemctl stop sdhan-daemon
+	@if [ -f /etc/systemd/system/sdhan-coordinator.service ]; then \
+		systemctl stop sdhan-coordinator; \
 	fi
 
 # =============================================

@@ -1,6 +1,6 @@
-// Package types provides core data structures for SD-HAN.
+// Package types provides core data structures for SDHAN.
 //
-// This package defines the fundamental types used throughout the SD-HAN system,
+// This package defines the fundamental types used throughout the SDHAN system,
 // including connection states, NAT types, peer information, and message formats
 // for coordinator communication.
 package types
@@ -159,26 +159,29 @@ const (
 
 // CoordinatorMessage represents a message from/to the coordinator.
 type CoordinatorMessage struct {
-	Type      MessageType `json:"type"`
-	NodeID    string     `json:"node_id,omitempty"`
-	PublicKey string     `json:"public_key,omitempty"`
-	ListenPort int       `json:"listen_port,omitempty"`
-	AliasIP   string     `json:"alias_ip,omitempty"`
-	Region    string     `json:"region,omitempty"`
-	NATType   NATType    `json:"nat_type,omitempty"`
-	Peers     []PeerInfo `json:"peers,omitempty"`
-	Error     string     `json:"error,omitempty"`
+	Type        MessageType `json:"type"`
+	NodeID      string     `json:"node_id,omitempty"`
+	TargetNodeID string    `json:"target_node_id,omitempty"` // For traversal requests
+	PublicKey   string     `json:"public_key,omitempty"`
+	ListenPort  int        `json:"listen_port,omitempty"`
+	AliasIP     string     `json:"alias_ip,omitempty"`
+	Region      string     `json:"region,omitempty"`
+	NATType     NATType    `json:"nat_type,omitempty"`
+	Peers       []PeerInfo `json:"peers,omitempty"`
+	Error       string     `json:"error,omitempty"`
 }
 
 // PeerInfo represents peer information sent by the coordinator.
 type PeerInfo struct {
-	NodeID     string `json:"node_id"`
-	PublicKey  string `json:"public_key"`
-	AliasIP    string `json:"alias_ip"`
-	ListenPort int    `json:"listen_port"`
-	Region     string `json:"region,omitempty"`
+	NodeID     string  `json:"node_id"`
+	PublicKey  string  `json:"public_key"`
+	PublicIP   string  `json:"public_ip,omitempty"` // Public IP for P2P connections
+	PublicPort int     `json:"public_port,omitempty"` // Public port for port forwarding
+	AliasIP    string  `json:"alias_ip"`
+	ListenPort int     `json:"listen_port"`
+	Region     string  `json:"region,omitempty"`
 	NATType    NATType `json:"nat_type"`
-	Reachable  bool   `json:"reachable"`
+	Reachable  bool    `json:"reachable"`
 	LastSeen   float64 `json:"last_seen"`
 }
 
@@ -204,11 +207,14 @@ func (m CoordinatorMessage) MarshalJSON() ([]byte, error) {
 
 // RegisterRequest is sent by a node to register with the coordinator.
 type RegisterRequest struct {
-	NodeID    string `json:"node_id"`
-	PublicKey string `json:"public_key"`
-	AliasIP   string `json:"alias_ip"`
-	Port     int    `json:"listen_port"`
-	Region   string `json:"region,omitempty"`
+	NodeID     string  `json:"node_id"`
+	PublicKey  string  `json:"public_key"`
+	AliasIP    string  `json:"alias_ip"`
+	Port       int     `json:"listen_port"`
+	Region     string  `json:"region,omitempty"`
+	NATType    NATType `json:"nat_type,omitempty"`
+	PublicIP   string  `json:"public_ip,omitempty"`
+	PublicPort int     `json:"public_port,omitempty"`  // External port for port forwarding
 }
 
 // RegisterResponse is the response to a registration request.
@@ -258,6 +264,8 @@ type Config struct {
 	NodeID      string         `yaml:"node_id"`
 	AliasIP     string         `yaml:"alias_ip"`
 	Subnet      string         `yaml:"subnet"`
+	PublicIP    string         `yaml:"public_ip,omitempty"`  // External IP for port forwarding
+	PublicPort  int            `yaml:"public_port,omitempty"` // External port for port forwarding
 	Coordinator CoordinatorCfg `yaml:"coordinator"`
 	WireGuard   WireGuardCfg   `yaml:"wireguard"`
 	NAT         NATCfg         `yaml:"nat_traversal"`

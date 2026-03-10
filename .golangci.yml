@@ -1,4 +1,4 @@
-# GolangCI-Lint Configuration for SD-HAN
+# GolangCI-Lint Configuration for SDHAN
 # This helps AI agents and humans maintain code quality
 
 run:
@@ -50,7 +50,7 @@ linters-settings:
     locale: US
 
   goimports:
-    local-prefixes: sd-han
+    local-prefixes: sdhan
 
 issues:
   max-issues-per-linter: 50

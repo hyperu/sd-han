@@ -153,6 +153,11 @@ func (km *KeyManager) LoadOrGenerate() (*KeyPair, error) {
 
 // loadKeys loads existing keys from disk.
 func (km *KeyManager) loadKeys(privatePath, publicPath string) (*KeyPair, error) {
+	// Check private key file permissions
+	if err := checkKeyFilePermissions(privatePath); err != nil {
+		return nil, fmt.Errorf("insecure private key file: %w", err)
+	}
+
 	privateData, err := os.ReadFile(privatePath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read private key: %w", err)
@@ -179,6 +184,25 @@ func (km *KeyManager) loadKeys(privatePath, publicPath string) (*KeyPair, error)
 	}
 	km.keyPair = keyPair
 	return keyPair, nil
+}
+
+// checkKeyFilePermissions verifies that the private key file has secure permissions.
+func checkKeyFilePermissions(path string) error {
+	info, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+
+	// Get file mode
+	mode := info.Mode().Perm()
+
+	// Private key should be readable only by owner (no group/other access)
+	// Allow at most 0o600 (rw-------)
+	if mode&0077 != 0 {
+		return fmt.Errorf("file has insecure permissions %o (should be 0600 or stricter)", mode)
+	}
+
+	return nil
 }
 
 // saveKeys saves keys to disk with restricted permissions.

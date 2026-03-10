@@ -7,14 +7,22 @@ package socket
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"os"
+	"path/filepath"
 	"sync"
 	"time"
 )
 
 // DefaultSocketPath is the default path for the SD-HAN control socket.
-const DefaultSocketPath = "/var/run/sd-han/sd-han.sock"
+const DefaultSocketPath = "/var/run/sdhan/sdhan.sock"
+
+// Socket timeout and limits
+const (
+	ReadTimeout  = 30 * time.Second
+	MaxPayloadSize = 1 << 20 // 1MB
+)
 
 // MessageType represents the type of socket message.
 type MessageType string
@@ -32,30 +40,30 @@ const (
 
 // Request represents a client request.
 type Request struct {
-	Type      MessageType       `json:"type"`
-	Command   string            `json:"command"`
-	Payload   json.RawMessage   `json:"payload,omitempty"`
-	RequestID string            `json:"request_id"`
-	Timestamp time.Time         `json:"timestamp"`
+	Type      MessageType     `json:"type"`
+	Command   string          `json:"command"`
+	Payload   json.RawMessage `json:"payload,omitempty"`
+	RequestID string          `json:"request_id"`
+	Timestamp time.Time       `json:"timestamp"`
 }
 
 // Response represents a server response.
 type Response struct {
-	Type      MessageType       `json:"type"`
-	Command   string            `json:"command,omitempty"`
-	Success   bool              `json:"success"`
-	Payload   json.RawMessage   `json:"payload,omitempty"`
-	Error     string            `json:"error,omitempty"`
-	RequestID string            `json:"request_id"`
-	Timestamp time.Time         `json:"timestamp"`
+	Type      MessageType     `json:"type"`
+	Command   string          `json:"command,omitempty"`
+	Success   bool            `json:"success"`
+	Payload   json.RawMessage `json:"payload,omitempty"`
+	Error     string          `json:"error,omitempty"`
+	RequestID string          `json:"request_id"`
+	Timestamp time.Time       `json:"timestamp"`
 }
 
 // Event represents an event notification from the server.
 type Event struct {
-	Type      MessageType       `json:"type"`
-	EventType string            `json:"event_type"`
-	Payload   json.RawMessage   `json:"payload,omitempty"`
-	Timestamp time.Time         `json:"timestamp"`
+	Type      MessageType     `json:"type"`
+	EventType string          `json:"event_type"`
+	Payload   json.RawMessage `json:"payload,omitempty"`
+	Timestamp time.Time       `json:"timestamp"`
 }
 
 // RequestHandler is a function that handles a request and returns a response.
@@ -93,7 +101,7 @@ func (s *Server) RegisterHandler(command string, handler RequestHandler) {
 // Start begins listening for connections on the UNIX socket.
 func (s *Server) Start() error {
 	// Ensure the socket directory exists
-	socketDir := s.socketPath[:len(s.socketPath)-len("/sd-han.sock")]
+	socketDir := filepath.Dir(s.socketPath)
 	if err := os.MkdirAll(socketDir, 0755); err != nil {
 		return fmt.Errorf("failed to create socket directory: %w", err)
 	}
@@ -110,8 +118,8 @@ func (s *Server) Start() error {
 	}
 	s.listener = listener
 
-	// Set socket permissions
-	if err := os.Chmod(s.socketPath, 0666); err != nil {
+	// Set socket permissions to 0660 (owner and group only)
+	if err := os.Chmod(s.socketPath, 0660); err != nil {
 		listener.Close()
 		return fmt.Errorf("failed to set socket permissions: %w", err)
 	}
@@ -149,12 +157,24 @@ func (s *Server) acceptConnections() {
 func (s *Server) handleConnection(conn net.Conn) {
 	defer conn.Close()
 
+	// Set read timeout
+	conn.SetReadDeadline(time.Now().Add(ReadTimeout))
+
 	decoder := json.NewDecoder(conn)
 	encoder := json.NewEncoder(conn)
 
 	for {
+		// Set deadline for each read
+		conn.SetReadDeadline(time.Now().Add(ReadTimeout))
+
 		var req Request
 		if err := decoder.Decode(&req); err != nil {
+			if err == io.EOF {
+				return
+			}
+			if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
+				return
+			}
 			return
 		}
 
@@ -229,6 +249,33 @@ func (s *Server) IsRunning() bool {
 	return s.running
 }
 
+// SuccessResponse creates a success response with payload.
+func (s *Server) SuccessResponse(command string, payload interface{}) (*Response, error) {
+	payloadBytes, err := json.Marshal(payload)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal payload: %w", err)
+	}
+
+	return &Response{
+		Type:      MsgTypeResponse,
+		Command:   command,
+		Success:   true,
+		Payload:   payloadBytes,
+		Timestamp: time.Now(),
+	}, nil
+}
+
+// ErrorResponse creates an error response.
+func (s *Server) ErrorResponse(command string, err error) (*Response, error) {
+	return &Response{
+		Type:      MsgTypeError,
+		Command:   command,
+		Success:   false,
+		Error:     err.Error(),
+		Timestamp: time.Now(),
+	}, nil
+}
+
 // Client represents a UNIX socket client.
 type Client struct {
 	socketPath string
@@ -294,36 +341,83 @@ func (c *Client) Close() error {
 
 // Common commands
 const (
-	CmdGetStatus    = "get_status"
-	CmdGetPeers     = "get_peers"
-	CmdConnect      = "connect"
-	CmdDisconnect   = "disconnect"
-	CmdGetConfig    = "get_config"
-	CmdSetLogLevel  = "set_log_level"
-	CmdNATDetect    = "nat_detect"
-	CmdGetStats     = "get_stats"
+	CmdGetStatus     = "get_status"
+	CmdGetPeers      = "get_peers"
+	CmdConnectPeer   = "connect_peer"
+	CmdDisconnectPeer = "disconnect_peer"
+	CmdAddPeer       = "add_peer"
+	CmdRemovePeer    = "remove_peer"
+	CmdGetConfig     = "get_config"
+	CmdSetLogLevel   = "set_log_level"
+	CmdDetectNAT     = "detect_nat"
+	CmdGetStats      = "get_stats"
 )
 
-// ConnectPayload represents a connect request.
-type ConnectPayload struct {
+// ConnectPeerRequest is a request to connect to a peer.
+type ConnectPeerRequest struct {
 	NodeID string `json:"node_id"`
+}
+
+// DisconnectPeerRequest is a request to disconnect from a peer.
+type DisconnectPeerRequest struct {
+	NodeID string `json:"node_id"`
+}
+
+// AddPeerRequest is a request to add a peer.
+type AddPeerRequest struct {
+	PublicKey  string   `json:"public_key"`
+	Endpoint   string   `json:"endpoint,omitempty"`
+	AllowedIPs []string `json:"allowed_ips,omitempty"`
+}
+
+// RemovePeerRequest is a request to remove a peer.
+type RemovePeerRequest struct {
+	PublicKey string `json:"public_key"`
+}
+
+// NATDetectionResult is the result of NAT detection.
+type NATDetectionResult struct {
+	NATType    string `json:"nat_type"`
+	MappedIP   string `json:"mapped_ip"`
+	MappedPort int    `json:"mapped_port"`
+	CanPunch  bool   `json:"can_punch"`
+}
+
+// ConfigPayload represents the daemon configuration.
+type ConfigPayload struct {
+	NodeID      string `json:"node_id"`
+	AliasIP     string `json:"alias_ip"`
+	Subnet      string `json:"subnet"`
+	Coordinator string `json:"coordinator_url"`
+	ListenPort  int    `json:"listen_port"`
+	Interface   string `json:"interface"`
+	NATEnabled  bool   `json:"nat_enabled"`
+	MTUMode    string `json:"mtu_mode"`
+	MTU        int    `json:"mtu"`
 }
 
 // StatsPayload represents daemon statistics.
 type StatsPayload struct {
-	TotalBytesSent     uint64 `json:"total_bytes_sent"`
-	TotalBytesReceived uint64 `json:"total_bytes_received"`
-	PeerCount          int    `json:"peer_count"`
-	UptimeSeconds      int64  `json:"uptime_seconds"`
+	Uptime     int64              `json:"uptime_seconds"`
+	TotalPeers int                `json:"total_peers"`
+	Connected  int                `json:"connected_peers"`
+	Pending    int                `json:"pending_peers"`
+	Failed     int                `json:"failed_peers"`
+	WGTransfer map[string]uint64   `json:"wg_transfer,omitempty"`
 }
 
 // StatusPayload represents the daemon status.
 type StatusPayload struct {
-	Running   bool   `json:"running"`
-	Connected bool   `json:"connected"`
-	Peers     int    `json:"peers"`
-	Uptime    int64  `json:"uptime_seconds"`
-	PublicIP  string `json:"public_ip,omitempty"`
+	Running     bool   `json:"running"`
+	Connected   bool   `json:"connected"`
+	Peers       int    `json:"peers"`
+	Uptime      int64  `json:"uptime_seconds"`
+	PublicIP    string `json:"public_ip,omitempty"`
+	Version     string `json:"version,omitempty"`
+	NodeID      string `json:"node_id,omitempty"`
+	AliasIP     string `json:"alias_ip,omitempty"`
+	Subnet      string `json:"subnet,omitempty"`
+	Coordinator string `json:"coordinator_url,omitempty"`
 }
 
 // PeersPayload represents the list of peers.
@@ -335,8 +429,8 @@ type PeersPayload struct {
 type PeerStatus struct {
 	NodeID    string `json:"node_id"`
 	AliasIP   string `json:"alias_ip"`
+	PublicKey string `json:"public_key,omitempty"`
 	Status    string `json:"status"`
+	Endpoint  string `json:"endpoint,omitempty"`
 	Latency   int    `json:"latency_ms"`
-	BytesSent uint64 `json:"bytes_sent"`
-	BytesRecv uint64 `json:"bytes_received"`
 }

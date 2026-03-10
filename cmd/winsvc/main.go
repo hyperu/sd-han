@@ -1,6 +1,6 @@
 // +build windows
 
-// Package winsvc provides Windows service support for SD-HAN.
+// Package winsvc provides Windows service support for SDHAN.
 package main
 
 import (
@@ -12,7 +12,7 @@ import (
 )
 
 // ServiceName is the Windows service name.
-const ServiceName = "sd-han-daemon"
+const ServiceName = "sdhan-daemon"
 
 // windowsService implements the svc.Handler interface.
 type windowsService struct{}

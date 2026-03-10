@@ -1,8 +1,8 @@
-# Windows Service Management for SD-HAN
+# Windows Service Management for SDHAN
 
 ## Using NSSM (Recommended)
 
-NSSM (Non-Sucking Service Manager) is the recommended way to run SD-HAN as a Windows service.
+NSSM (Non-Sucking Service Manager) is the recommended way to run SDHAN as a Windows service.
 
 ### Install NSSM
 
@@ -13,58 +13,58 @@ choco install nssm
 # Or download from: https://nssm.cc/download
 ```
 
-### Install SD-HAN Service
+### Install SDHAN Service
 
 ```powershell
 # Create directories
-mkdir "C:\Program Files\SD-HAN"
-mkdir "C:\Program Files\SD-HAN\logs"
+mkdir "C:\Program Files\SDHAN"
+mkdir "C:\Program Files\SDHAN\logs"
 
 # Copy binary
-cp bin/sd-han-daemon-windows-amd64.exe "C:\Program Files\SD-HAN\"
+cp bin/sdhan-daemon-windows-amd64.exe "C:\Program Files\SDHAN\"
 
 # Create config
-cp config.yaml.example "C:\Program Files\SD-HAN\config.yaml"
+cp config.yaml.example "C:\Program Files\SDHAN\config.yaml"
 # Edit config.yaml with your settings
 
 # Install service using NSSM
-nssm install sd-han-daemon "C:\Program Files\SD-HAN\sd-han-daemon-windows-amd64.exe"
-nssm set sd-han-daemon AppParameters "-config C:\Program Files\SD-HAN\config.yaml"
-nssm set sd-han-daemon AppDirectory "C:\Program Files\SD-HAN"
-nssm set sd-han-daemon DisplayName "SD-HAN Daemon"
-nssm set sd-han-daemon Description "Software Defined Home Area Network - WireGuard-based VPN daemon"
-nssm set sd-han-daemon AppStdout "C:\Program Files\SD-HAN\logs\daemon.log"
-nssm set sd-han-daemon AppStderr "C:\Program Files\SD-HAN\logs\daemon.log"
-nssm set sd-han-daemon AppExit Default 1
+nssm install sdhan-daemon "C:\Program Files\SDHAN\sdhan-daemon-windows-amd64.exe"
+nssm set sdhan-daemon AppParameters "-config C:\Program Files\SDHAN\config.yaml"
+nssm set sdhan-daemon AppDirectory "C:\Program Files\SDHAN"
+nssm set sdhan-daemon DisplayName "SDHAN Daemon"
+nssm set sdhan-daemon Description "Software Defined Home Area Network - WireGuard-based VPN daemon"
+nssm set sdhan-daemon AppStdout "C:\Program Files\SDHAN\logs\daemon.log"
+nssm set sdhan-daemon AppStderr "C:\Program Files\SDHAN\logs\daemon.log"
+nssm set sdhan-daemon AppExit Default 1
 
 # Start the service
-nssm start sd-han-daemon
+nssm start sdhan-daemon
 
 # Check status
-nssm status sd-han-daemon
+nssm status sdhan-daemon
 ```
 
 ### Manage Service
 
 ```powershell
 # Start
-nssm start sd-han-daemon
+nssm start sdhan-daemon
 
 # Stop
-nssm stop sd-han-daemon
+nssm stop sdhan-daemon
 
 # Restart
-nssm restart sd-han-daemon
+nssm restart sdhan-daemon
 
 # View logs
-nssm get sd-han-daemon AppStdout
+nssm get sdhan-daemon AppStdout
 
 # Edit parameters
-nssm set sd-han-daemon AppParameters "-config C:\Program Files\SD-HAN\config.yaml -debug"
+nssm set sdhan-daemon AppParameters "-config C:\Program Files\SDHAN\config.yaml -debug"
 
 # Remove service
-nssm stop sd-han-daemon
-nssm remove sd-han-daemon confirm
+nssm stop sdhan-daemon
+nssm remove sdhan-daemon confirm
 ```
 
 ## Using sc.exe (Built-in)
@@ -73,17 +73,17 @@ Windows has a built-in service manager, but it's more limited.
 
 ```powershell
 # Create service (basic)
-sc create sd-han-daemon binPath= "C:\Program Files\SD-HAN\sd-han-daemon-windows-amd64.exe -config C:\Program Files\SD-HAN\config.yaml"
-sc config sd-han-daemon start= auto
+sc create sdhan-daemon binPath= "C:\Program Files\SDHAN\sdhan-daemon-windows-amd64.exe -config C:\Program Files\SDHAN\config.yaml"
+sc config sdhan-daemon start= auto
 
 # Start service
-sc start sd-han-daemon
+sc start sdhan-daemon
 
 # Stop service
-sc stop sd-han-daemon
+sc stop sdhan-daemon
 
 # Delete service
-sc delete sd-han-daemon
+sc delete sdhan-daemon
 ```
 
 Note: The built-in `sc` doesn't support stdout/stderr redirection. Use NSSM for better logging.
@@ -94,34 +94,34 @@ For a native Go implementation, you can compile `cmd/winsvc/main.go`:
 
 ```bash
 # Build Windows service wrapper
-GOOS=windows GOARCH=amd64 go build -o sd-han-winsvc.exe ./cmd/winsvc
+GOOS=windows GOARCH=amd64 go build -o sdhan-winsvc.exe ./cmd/winsvc
 ```
 
 Then register as a Windows service:
 
 ```powershell
-sd-han-winsvc install
-sd-han-winsvc start
-sd-han-winsvc stop
-sd-han-winsvc remove
+sdhan-winsvc install
+sdhan-winsvc start
+sdhan-winsvc stop
+sdhan-winsvc remove
 ```
 
 ## Troubleshooting
 
 ### Check if service is running
 ```powershell
-Get-Service sd-han-daemon
+Get-Service sdhan-daemon
 # or
-nssm status sd-han-daemon
+nssm status sdhan-daemon
 ```
 
 ### View logs
 ```powershell
 # NSSM logs
-nssm get sd-han-daemon AppStdout
+nssm get sdhan-daemon AppStdout
 
 # or file
-Get-Content "C:\Program Files\SD-HAN\logs\daemon.log" -Wait
+Get-Content "C:\Program Files\SDHAN\logs\daemon.log" -Wait
 ```
 
 ### Common issues

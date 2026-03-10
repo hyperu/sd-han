@@ -1,61 +1,56 @@
 # =============================================
-# SD-HAN Coordinator Server Dockerfile
-# Python FastAPI server with SQLite
-#
-# Build with: podman build -t sd-han-coordinator -f coordinator/Dockerfile .
-# Build with Docker: docker build -t sd-han-coordinator -f coordinator/Dockerfile .
+# SDHAN Coordinator Server Dockerfile (Go implementation)
 # =============================================
 
-# Build stage
-FROM docker.io/python:3.11-slim AS builder
-
-WORKDIR /build
+FROM docker.xuanyuan.me/golang:1.21-alpine AS builder
 
 # Install build dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
-    && rm -rf /var/lib/apt/lists/*
+RUN apk add --no-cache git
 
-# Copy requirements and install
-COPY requirements.txt .
-RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+# Set working directory
+WORKDIR /build/sdhan
 
-# Runtime stage
-FROM docker.io/python:3.11-slim AS runtime
+# Copy go mod files
+COPY go.mod go.sum ./
+RUN go mod download
+
+# Copy source code
+COPY . .
+
+# Build the coordinator
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /sdhan/coordinator ./cmd/sdhand
+
+# =============================================
+# Runtime image
+# =============================================
+
+FROM dockerproxy.net/library/alpine:3.23.3
 
 # Install runtime dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
+RUN apk add --no-cache ca-certificates
 
 # Create user
-RUN groupadd -r sdlan && useradd -r -g sdlan -d /sd-han -s /bin/false sdlan
+RUN addgroup -S sdhan && adduser -S sdhan -G sdhan
 
 # Create directories
-WORKDIR /sd-han
-RUN mkdir -p /data /var/log/sd-han && \
-    chown -R sdlan:sdlan /data /var/log/sd-han
+RUN mkdir -p /var/lib/sdhan /var/log/sdhan && \
+    chown -R sdhan:sdhan /var/lib/sdhan /var/log/sdhan
 
-# Copy Python packages from builder
-COPY --from=builder /install /usr/local
-
-# Copy application
-COPY --chown=sdlan:sdlan . .
+# Copy binary from builder
+COPY --from=builder /sdhan/coordinator /usr/local/bin/sdhan-coordinator
 
 # Environment variables
-ENV PYTHONUNBUFFERED=1
-ENV SD-HAN_COORDINATOR_HOST=0.0.0.0
-ENV SD-HAN_COORDINATOR_PORT=51821
+ENV SDHAN_LOG_LEVEL=info
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:51821/health || exit 1
-
-# Switch to non-root user
-USER sdlan
+    CMD wget --no-verbose --tries=1 --spider http://localhost:51821/health || exit 1
 
 # Expose coordinator port
 EXPOSE 51821
 
+# Switch to non-root user
+USER sdhan
+
 # Entrypoint
-ENTRYPOINT ["python", "main.py"]
+ENTRYPOINT ["sdhan-coordinator", "--port", "51821", "--host", "0.0.0.0", "--subnet", "10.10.170.0/24", "--db", "/var/lib/sdhan/coordinator.json"]

@@ -94,33 +94,154 @@ func (s *STUNServer) Close() error {
 	return nil
 }
 
-// DetectNATType detects the NAT type by performing STUN queries.
+// GetPublicIP returns the public IP address via STUN.
+func (s *STUNServer) GetPublicIP() (string, error) {
+	mapped, err := s.sendBindingRequest()
+	if err != nil {
+		return "", err
+	}
+	return mapped.IP.String(), nil
+}
+
+// DetectNATType detects the NAT type by performing STUN queries to multiple servers.
+// Uses SAME socket to query different servers - this is critical for accurate detection!
 func (s *STUNServer) DetectNATType() (types.NATType, error) {
-	// Get initial mapped address
+	// Query first STUN server to get initial mapped address
 	mapped1, err := s.sendBindingRequest()
 	if err != nil {
 		return types.NATUnknown, fmt.Errorf("first binding request failed: %w", err)
 	}
 
-	// Try with different source port to detect symmetric NAT
-	mapped2, err := s.sendBindingRequestFromNewPort()
+	// Try multiple different STUN servers to check for symmetric NAT
+	// IMPORTANT: Keep the SAME socket open - creating new sockets gives false symmetric
+	stunServers := []string{
+		"stun1.l.google.com:19302",
+		"stun2.l.google.com:19302",
+		"derp7f.tailscale.com:3478",
+		"derp28b.tailscale.com:3478",
+	}
+
+	mapped2 := mapped1
+	for _, server := range stunServers {
+		// Use SAME client socket to query different servers
+		mapped2, err = s.queryServerWithClient(server, s.client)
+		if err == nil && mapped2 != nil {
+			break
+		}
+	}
+
+	// Check if public IP (no NAT) - same IP and not private
+	if mapped1.IP.Equal(mapped2.IP) && !isPrivateIP(mapped1.IP) {
+		return types.NATPublic, nil
+	}
+
+	// If mapped IPs are different - definitely symmetric NAT
+	if !mapped1.IP.Equal(mapped2.IP) {
+		return types.NATSymmetric, nil
+	}
+
+	// Same IP, check port behavior - query again from same socket
+	mapped3, err := s.sendBindingRequest()
 	if err != nil {
-		return types.NATUnknown, fmt.Errorf("second binding request failed: %w", err)
-	}
-
-	// Analyze results
-	if mapped1.IP.Equal(mapped2.IP) && mapped1.Port == mapped2.Port {
-		// Same IP and port - could be public, full cone, or restricted
-		return types.NATFullCone, nil
-	}
-
-	if mapped1.IP.Equal(mapped2.IP) {
-		// Same IP, different port - port restricted
 		return types.NATPortRestricted, nil
 	}
 
-	// Different IP - symmetric NAT
-	return types.NATSymmetric, nil
+	// Same IP:port = full cone
+	if mapped1.IP.Equal(mapped3.IP) && mapped1.Port == mapped3.Port {
+		return types.NATFullCone, nil
+	}
+
+	// Same IP but different port = port restricted (NOT symmetric!)
+	return types.NATPortRestricted, nil
+}
+
+// queryServerWithClient queries a STUN server using an existing UDP connection.
+// This is critical for accurate NAT detection - using the same socket
+// prevents false symmetric NAT detection.
+func (s *STUNServer) queryServerWithClient(stunAddr string, conn *net.UDPConn) (*net.UDPAddr, error) {
+	addr, err := net.ResolveUDPAddr("udp", stunAddr)
+	if err != nil {
+		return nil, err
+	}
+
+	conn.SetWriteDeadline(time.Now().Add(3 * time.Second))
+	conn.SetReadDeadline(time.Now().Add(3 * time.Second))
+
+	req := s.buildBindingRequest()
+	_, err = conn.WriteToUDP(req, addr)
+	if err != nil {
+		return nil, err
+	}
+
+	resp := make([]byte, 1024)
+	n, _, err := conn.ReadFromUDP(resp)
+	if err != nil {
+		return nil, err
+	}
+
+	return s.parseBindingResponse(resp[:n], addr)
+}
+
+// queryServer queries a specific STUN server.
+func (s *STUNServer) queryServer(stunAddr string) (*net.UDPAddr, error) {
+	addr, err := net.ResolveUDPAddr("udp", stunAddr)
+	if err != nil {
+		return nil, err
+	}
+
+	// Create a new connection
+	conn, err := net.ListenUDP("udp", &net.UDPAddr{Port: 0})
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Close()
+
+	conn.SetWriteDeadline(time.Now().Add(3 * time.Second))
+	conn.SetReadDeadline(time.Now().Add(3 * time.Second))
+
+	req := s.buildBindingRequest()
+	_, err = conn.WriteToUDP(req, addr)
+	if err != nil {
+		return nil, err
+	}
+
+	resp := make([]byte, 1024)
+	n, _, err := conn.ReadFromUDP(resp)
+	if err != nil {
+		return nil, err
+	}
+
+	return s.parseBindingResponse(resp[:n], addr)
+}
+
+// queryDifferentServer queries a different STUN server.
+func (s *STUNServer) queryDifferentServer() (*net.UDPAddr, error) {
+	return s.queryServer("derp7f.tailscale.com:3478")
+}
+
+// isPrivateIP checks if an IP is private.
+func isPrivateIP(ip net.IP) bool {
+	if ip == nil {
+		return false
+	}
+
+	// Use Go's built-in IsPrivate() which handles all private ranges
+	// including IPv6 unique local addresses (ULA) and IPv4 private ranges
+	if ip.IsPrivate() {
+		return true
+	}
+
+	// Also check for loopback (IsPrivate() doesn't always catch this on all platforms)
+	if ip.IsLoopback() {
+		return true
+	}
+
+	// Link-local addresses
+	if ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() {
+		return true
+	}
+
+	return false
 }
 
 // sendBindingRequest sends a STUN binding request.
@@ -307,6 +428,17 @@ func (p *Puncher) SendTo(addr *net.UDPAddr, data []byte) error {
 // LocalAddr returns the local address.
 func (p *Puncher) LocalAddr() *net.UDPAddr {
 	return p.conn.LocalAddr().(*net.UDPAddr)
+}
+
+// SendKeepalive sends a keepalive packet to maintain NAT mapping.
+func (p *Puncher) SendKeepalive(endpoint string) error {
+	addr, err := net.ResolveUDPAddr("udp", endpoint)
+	if err != nil {
+		return err
+	}
+	// Send an empty packet as keepalive
+	_, err = p.conn.WriteToUDP([]byte{0}, addr)
+	return err
 }
 
 // buildHandshakeMessage builds a handshake message.

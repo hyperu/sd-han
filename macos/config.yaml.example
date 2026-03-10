@@ -1,0 +1,52 @@
+# SDHAN macOS Configuration Example
+# ====================================
+
+# Node Identification
+node_id: "my-macbook"                # Unique identifier for your Mac
+alias_ip: "10.10.170.1"             # Your virtual LAN IP address
+subnet: "10.10.170.0/24"            # Virtual LAN subnet
+
+# Coordinator Configuration
+coordinator:
+  url: "http://your-coordinator.example.com:8821"
+  heartbeat_interval: 30            # Seconds between heartbeats
+
+# WireGuard Configuration
+wireguard:
+  listen_port: 51822                # WireGuard UDP port
+  interface: "utun3"                # macOS uses utun interfaces
+
+# NAT Traversal Configuration
+nat_traversal:
+  enabled: true                     # Enable NAT traversal
+  punch_interval: 1                 # Seconds between punch attempts
+  punch_count: 10                   # Number of punch attempts
+  keepalive_interval: 20            # Seconds between UDP keepalives
+  auto_traverse_threshold: 3        # Attempts before forcing relay
+
+# STUN Server Configuration
+stun:
+  servers:
+    - "stun.l.google.com:19302"
+    - "stun1.l.google.com:19302"
+    - "stun.cloudflare.com:3478"
+  timeout: 5
+
+# MTU Configuration
+mtu:
+  mode: "auto"                      # auto, conservative, standard, manual
+  manual_mtu: 1426                  # Only used in manual mode
+  network_type: "vpn"
+
+# Logging Configuration
+logging:
+  level: "info"
+  file: "/var/log/sdhan/daemon.log"
+  max_size: "10M"
+  backup_count: 3
+
+# Safety Settings
+safety:
+  dry_run: false
+  rollback_enabled: true
+  confirm_destructive: true

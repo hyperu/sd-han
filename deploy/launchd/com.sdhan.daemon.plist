@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.sd-han.daemon</string>
+    <string>com.sdhan.daemon</string>
 
     <key>ProgramArguments</key>
     <array>
-        <string>/usr/local/bin/sd-han-daemon</string>
+        <string>/usr/local/bin/sdhan-daemon</string>
         <string>-config</string>
-        <string>/etc/sd-han/config.yaml</string>
+        <string>/etc/sdhan/config.yaml</string>
     </array>
 
     <key>RunAtLoad</key>
@@ -19,10 +19,10 @@
     <true/>
 
     <key>StandardOutPath</key>
-    <string>/var/log/sd-han/daemon.log</string>
+    <string>/var/log/sdhan/daemon.log</string>
 
     <key>StandardErrorPath</key>
-    <string>/var/log/sd-han/daemon.log</string>
+    <string>/var/log/sdhan/daemon.log</string>
 
     <key>EnvironmentVariables</key>
     <dict>

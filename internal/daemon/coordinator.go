@@ -1,4 +1,4 @@
-// Package daemon provides the core daemon functionality for SD-HAN.
+// Package daemon provides the core daemon functionality for SDHAN.
 //
 // This package handles:
 // - Coordinator communication and registration
@@ -27,6 +27,8 @@ type CoordinatorClient struct {
 	publicKey  string
 	aliasIP    string
 	listenPort int
+	publicIP   string
+	publicPort int
 	lastPeers  []types.PeerInfo
 	mu         sync.RWMutex
 }
@@ -41,6 +43,20 @@ func NewCoordinatorClient(baseURL, nodeID, publicKey, aliasIP string, listenPort
 		aliasIP:    aliasIP,
 		listenPort: listenPort,
 	}
+}
+
+// SetPublicIP sets the public IP for this node.
+func (c *CoordinatorClient) SetPublicIP(ip string) {
+	c.mu.Lock()
+	c.publicIP = ip
+	c.mu.Unlock()
+}
+
+// SetPublicPort sets the public port for this node (for port forwarding).
+func (c *CoordinatorClient) SetPublicPort(port int) {
+	c.mu.Lock()
+	c.publicPort = port
+	c.mu.Unlock()
 }
 
 // doRequest performs an HTTP request with the given method and body.
@@ -82,10 +98,13 @@ func (c *CoordinatorClient) doRequest(ctx context.Context, method, path string, 
 // Register registers the node with the coordinator.
 func (c *CoordinatorClient) Register(ctx context.Context, natType types.NATType) (*types.RegisterResponse, error) {
 	req := types.RegisterRequest{
-		NodeID:    c.nodeID,
-		PublicKey: c.publicKey,
-		AliasIP:   c.aliasIP,
-		Port:      c.listenPort,
+		NodeID:     c.nodeID,
+		PublicKey:  c.publicKey,
+		AliasIP:    c.aliasIP,
+		Port:       c.listenPort,
+		NATType:    natType,
+		PublicIP:   c.publicIP,
+		PublicPort: c.publicPort,
 	}
 
 	data, err := c.doRequest(ctx, "POST", "/api/v1/nodes/register", req)
@@ -112,7 +131,13 @@ func (c *CoordinatorClient) Heartbeat(ctx context.Context) error {
 		NodeID: c.nodeID,
 	}
 
-	_, err := c.doRequest(ctx, "POST", "/api/v1/nodes/heartbeat", req)
+	_, err := c.doRequest(ctx, "POST", fmt.Sprintf("/api/v1/nodes/%s/heartbeat", c.nodeID), req)
+	return err
+}
+
+// Unregister removes the node from the coordinator.
+func (c *CoordinatorClient) Unregister(ctx context.Context) error {
+	_, err := c.doRequest(ctx, "DELETE", fmt.Sprintf("/api/v1/nodes/%s", c.nodeID), nil)
 	return err
 }
 
@@ -150,9 +175,10 @@ func (c *CoordinatorClient) GetLastPeers() []types.PeerInfo {
 // RequestTraversal requests NAT traversal assistance from the coordinator.
 func (c *CoordinatorClient) RequestTraversal(ctx context.Context, targetNodeID string) error {
 	req := types.CoordinatorMessage{
-		Type:      types.MsgTypeTraversalRequest,
-		NodeID:    c.nodeID,
-		PublicKey: c.publicKey,
+		Type:        types.MsgTypeTraversalRequest,
+		NodeID:      c.nodeID,
+		TargetNodeID: targetNodeID,
+		PublicKey:   c.publicKey,
 	}
 
 	_, err := c.doRequest(ctx, "POST", "/api/v1/traversal/request", req)

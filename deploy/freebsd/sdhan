@@ -12,15 +12,15 @@
 name="sd_han"
 rcvar="sd_han_enable"
 
-command="/usr/local/bin/sd-han-daemon"
-command_args="-config /etc/sd-han/config.yaml"
-pidfile="/var/run/sd-han/sd-han.pid"
+command="/usr/local/bin/sdhan-daemon"
+command_args="-config /etc/sdhan/config.yaml"
+pidfile="/var/run/sdhan/sdhan.pid"
 
 # Load rc.conf variables
 load_rc_config $name
 
 # Default settings
 sd_han_user="${sd_han_user:-root}"
-sd_han_log="${sd_han_log:-/var/log/sd-han/daemon.log}"
+sd_han_log="${sd_han_log:-/var/log/sdhan/daemon.log}"
 
 run_rc_command "$1"

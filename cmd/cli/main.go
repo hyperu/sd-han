@@ -1,6 +1,6 @@
-// sd-han-cli is the command-line interface for SD-HAN.
+// sdhan-cli is the command-line interface for SDHAN.
 //
-// This tool provides commands to interact with the SD-HAN daemon,
+// This tool provides commands to interact with the SDHAN daemon,
 // including status monitoring, peer management, and configuration.
 package main
 
@@ -27,7 +27,7 @@ func main() {
 	socketPath := flag.String("socket", "", "Path to UNIX control socket")
 	jsonOutput := flag.Bool("json", false, "Output in JSON format")
 	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, "SD-HAN CLI v%s (%s, %s)\n\n", version, commit, date)
+		fmt.Fprintf(os.Stderr, "SDHAN CLI v%s (%s, %s)\n\n", version, commit, date)
 		fmt.Fprintf(os.Stderr, "Usage: %s [options] <command> [arguments]\n\n", os.Args[0])
 		fmt.Fprintln(os.Stderr, "Commands:")
 		fmt.Fprintln(os.Stderr, "  status      Show daemon status")
@@ -37,6 +37,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "  config      Show daemon configuration")
 		fmt.Fprintln(os.Stderr, "  stats       Show traffic statistics")
 		fmt.Fprintln(os.Stderr, "  nat         Show NAT type detection result")
+		fmt.Fprintln(os.Stderr, "  detect-nat  Run NAT type detection")
 		fmt.Fprintln(os.Stderr, "  version     Show version information")
 		fmt.Fprintln(os.Stderr, "  help        Show this help message")
 		fmt.Fprintln(os.Stderr, "\nOptions:")
@@ -46,6 +47,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "  %s peers\n", os.Args[0])
 		fmt.Fprintf(os.Stderr, "  %s -json status\n", os.Args[0])
 		fmt.Fprintf(os.Stderr, "  %s connect peer-node\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "  %s nat\n", os.Args[0])
 	}
 	flag.Parse()
 
@@ -76,6 +78,8 @@ func main() {
 		handleStats(client, *jsonOutput)
 	case "nat":
 		handleNAT(client, *jsonOutput)
+	case "detect-nat":
+		handleDetectNAT(client, *jsonOutput)
 	case "version":
 		handleVersion()
 	case "help":
@@ -93,7 +97,7 @@ func main() {
 
 // handleVersion shows version information.
 func handleVersion() {
-	fmt.Printf("SD-HAN CLI v%s (%s, %s)\n", version, commit, date)
+	fmt.Printf("SDHAN CLI v%s (%s, %s)\n", version, commit, date)
 }
 
 // handleStatus shows the daemon status.
@@ -120,13 +124,19 @@ func handleStatus(client *socket.Client, jsonOutput bool) {
 		return
 	}
 
-	fmt.Println("=== SD-HAN Status ===")
-	fmt.Printf("Running:   %v\n", payload.Running)
-	fmt.Printf("Connected: %v\n", payload.Connected)
-	fmt.Printf("Peers:     %d\n", payload.Peers)
-	fmt.Printf("Uptime:    %s\n", time.Duration(payload.Uptime)*time.Second)
+	fmt.Println("=== SDHAN Status ===")
+	fmt.Printf("Version:    %s\n", payload.Version)
+	fmt.Printf("Node ID:    %s\n", payload.NodeID)
+	fmt.Printf("Alias IP:   %s\n", payload.AliasIP)
+	fmt.Printf("Running:    %v\n", payload.Running)
+	fmt.Printf("Connected:  %v\n", payload.Connected)
+	fmt.Printf("Peers:      %d\n", payload.Peers)
+	fmt.Printf("Uptime:     %s\n", formatDurationStr(payload.Uptime))
 	if payload.PublicIP != "" {
-		fmt.Printf("Public IP: %s\n", payload.PublicIP)
+		fmt.Printf("Public IP:  %s\n", payload.PublicIP)
+	}
+	if payload.Coordinator != "" {
+		fmt.Printf("Coordinator: %s\n", payload.Coordinator)
 	}
 }
 
@@ -170,34 +180,16 @@ func handlePeers(client *socket.Client, jsonOutput bool) {
 		return orderI < orderJ
 	})
 
-	fmt.Printf("%-12s %-15s %-10s %-10s %s\n", "Node ID", "Alias IP", "Status", "Latency", "Traffic")
-	fmt.Println(strings.Repeat("-", 60))
+	fmt.Printf("%-15s %-15s %-12s %-10s\n", "Node ID", "Alias IP", "Status", "Latency")
+	fmt.Println(strings.Repeat("-", 55))
 	for _, peer := range payload.Peers {
-		traffic := formatTraffic(peer.BytesSent, peer.BytesRecv)
-		fmt.Printf("%-12s %-15s %-10s %-10d %s\n",
-			peer.NodeID, peer.AliasIP, peer.Status, peer.Latency, traffic)
+		latency := fmt.Sprintf("%dms", peer.Latency)
+		if peer.Latency <= 0 {
+			latency = "N/A"
+		}
+		fmt.Printf("%-15s %-15s %-12s %-10s\n",
+			peer.NodeID, peer.AliasIP, peer.Status, latency)
 	}
-}
-
-// formatTraffic formats traffic as human-readable.
-func formatTraffic(sent, received uint64) string {
-	sentStr := formatBytes(sent)
-	recvStr := formatBytes(received)
-	return fmt.Sprintf("↑%s ↓%s", sentStr, recvStr)
-}
-
-// formatBytes formats bytes as human-readable.
-func formatBytes(n uint64) string {
-	if n < 1024 {
-		return fmt.Sprintf("%d B", n)
-	}
-	if n < 1024*1024 {
-		return fmt.Sprintf("%.1f KiB", float64(n)/1024)
-	}
-	if n < 1024*1024*1024 {
-		return fmt.Sprintf("%.1f MiB", float64(n)/(1024*1024))
-	}
-	return fmt.Sprintf("%.2f GiB", float64(n)/(1024*1024*1024))
 }
 
 // handleConfig shows daemon configuration.
@@ -213,7 +205,7 @@ func handleConfig(client *socket.Client, jsonOutput bool) {
 		os.Exit(1)
 	}
 
-	var payload map[string]interface{}
+	var payload socket.ConfigPayload
 	if err := json.Unmarshal(resp.Payload, &payload); err != nil {
 		fmt.Fprintf(os.Stderr, "Failed to parse response: %v\n", err)
 		os.Exit(1)
@@ -225,9 +217,15 @@ func handleConfig(client *socket.Client, jsonOutput bool) {
 	}
 
 	fmt.Println("=== Daemon Configuration ===")
-	for key, value := range payload {
-		fmt.Printf("%-15s: %v\n", key, value)
-	}
+	fmt.Printf("Node ID:      %s\n", payload.NodeID)
+	fmt.Printf("Alias IP:     %s\n", payload.AliasIP)
+	fmt.Printf("Subnet:       %s\n", payload.Subnet)
+	fmt.Printf("Coordinator:   %s\n", payload.Coordinator)
+	fmt.Printf("Interface:    %s\n", payload.Interface)
+	fmt.Printf("Listen Port:  %d\n", payload.ListenPort)
+	fmt.Printf("NAT Enabled:  %v\n", payload.NATEnabled)
+	fmt.Printf("MTU Mode:     %s\n", payload.MTUMode)
+	fmt.Printf("MTU Value:    %d\n", payload.MTU)
 }
 
 // handleStats shows traffic statistics.
@@ -243,7 +241,7 @@ func handleStats(client *socket.Client, jsonOutput bool) {
 		os.Exit(1)
 	}
 
-	var payload map[string]interface{}
+	var payload socket.StatsPayload
 	if err := json.Unmarshal(resp.Payload, &payload); err != nil {
 		fmt.Fprintf(os.Stderr, "Failed to parse response: %v\n", err)
 		os.Exit(1)
@@ -255,16 +253,112 @@ func handleStats(client *socket.Client, jsonOutput bool) {
 	}
 
 	fmt.Println("=== Traffic Statistics ===")
-	totalSent := payload["total_bytes_sent"].(uint64)
-	totalRecv := payload["total_bytes_received"].(uint64)
-	fmt.Printf("Total Sent:     %s\n", formatBytes(totalSent))
-	fmt.Printf("Total Received: %s\n", formatBytes(totalRecv))
+	fmt.Printf("Uptime:       %s\n", formatDurationStr(payload.Uptime))
+	fmt.Printf("Total Peers:  %d\n", payload.TotalPeers)
+	fmt.Printf("Connected:    %d\n", payload.Connected)
+	fmt.Printf("Pending:      %d\n", payload.Pending)
+	fmt.Printf("Failed:       %d\n", payload.Failed)
+
+	// Show WireGuard transfer stats if available
+	if payload.WGTransfer != nil {
+		fmt.Println("\nWireGuard Transfer:")
+		if sent, ok := payload.WGTransfer["bytes_sent"]; ok {
+			fmt.Printf("  Sent:     %s\n", formatBytes(sent))
+		}
+		if recv, ok := payload.WGTransfer["bytes_received"]; ok {
+			fmt.Printf("  Received: %s\n", formatBytes(recv))
+		}
+	}
 }
 
-// handleNAT shows NAT type detection result.
+// handleNAT shows NAT type from daemon cache.
 func handleNAT(client *socket.Client, jsonOutput bool) {
-	fmt.Println("NAT type detection requires daemon support")
-	fmt.Println("This feature will show the detected NAT type and traversal capability")
+	// Use detect-nat command to get current NAT type
+	resp, err := client.SendRequest("detect_nat", nil)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "NAT detection request failed: %v\n", err)
+		fmt.Println("Note: NAT detection requires STUN server access")
+		return
+	}
+
+	if !resp.Success {
+		fmt.Fprintf(os.Stderr, "Error: %s\n", resp.Error)
+		return
+	}
+
+	var result socket.NATDetectionResult
+	if err := json.Unmarshal(resp.Payload, &result); err != nil {
+		fmt.Fprintf(os.Stderr, "Failed to parse response: %v\n", err)
+		return
+	}
+
+	if jsonOutput {
+		printJSON(result)
+		return
+	}
+
+	fmt.Println("=== NAT Information ===")
+	fmt.Printf("NAT Type:    %s\n", result.NATType)
+	fmt.Printf("Mapped IP:   %s\n", result.MappedIP)
+	fmt.Printf("Mapped Port: %d\n", result.MappedPort)
+	fmt.Printf("Hole Punch:  %v\n", result.CanPunch)
+
+	// Show NAT capability explanation
+	switch result.NATType {
+	case "full_cone", "public":
+		fmt.Println("\nThis NAT type supports hole punching well.")
+		fmt.Println("P2P connections should work reliably.")
+	case "port_restricted":
+		fmt.Println("\nThis NAT type may support hole punching.")
+		fmt.Println("P2P connections may work with some peers.")
+	case "symmetric":
+		fmt.Println("\nThis NAT type does not support hole punching.")
+		fmt.Println("Connections will use relay mode.")
+	}
+}
+
+// handleDetectNAT runs NAT type detection.
+func handleDetectNAT(client *socket.Client, jsonOutput bool) {
+	fmt.Println("Detecting NAT type...")
+	fmt.Println("(This may take a few seconds)")
+
+	resp, err := client.SendRequest("detect_nat", nil)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Detection failed: %v\n", err)
+		os.Exit(1)
+	}
+
+	if !resp.Success {
+		fmt.Fprintf(os.Stderr, "Error: %s\n", resp.Error)
+		os.Exit(1)
+	}
+
+	var result socket.NATDetectionResult
+	if err := json.Unmarshal(resp.Payload, &result); err != nil {
+		fmt.Fprintf(os.Stderr, "Failed to parse response: %v\n", err)
+		os.Exit(1)
+	}
+
+	if jsonOutput {
+		printJSON(result)
+		return
+	}
+
+	fmt.Println("\n=== NAT Detection Result ===")
+	fmt.Printf("NAT Type:     %s\n", result.NATType)
+	fmt.Printf("Mapped IP:    %s\n", result.MappedIP)
+	fmt.Printf("Mapped Port:  %d\n", result.MappedPort)
+	fmt.Printf("Can Punch:    %v\n", result.CanPunch)
+
+	// Interpretation
+	fmt.Println("\nInterpretation:")
+	if result.CanPunch {
+		fmt.Println("Your NAT type allows P2P connections through UDP hole punching.")
+		fmt.Println("You should be able to connect directly to peers.")
+	} else {
+		fmt.Println("Your NAT type does not support hole punching.")
+		fmt.Println("Connections will require a relay server.")
+	}
 }
 
 // handleConnect connects to a peer.
@@ -275,7 +369,7 @@ func handleConnect(client *socket.Client, args []string, jsonOutput bool) {
 	}
 
 	nodeID := args[0]
-	resp, err := client.SendRequest(socket.CmdConnect, map[string]string{"node_id": nodeID})
+	resp, err := client.SendRequest(socket.CmdConnectPeer, map[string]string{"node_id": nodeID})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Request failed: %v\n", err)
 		os.Exit(1)
@@ -287,6 +381,7 @@ func handleConnect(client *socket.Client, args []string, jsonOutput bool) {
 	}
 
 	fmt.Printf("Connecting to %s...\n", nodeID)
+	fmt.Println("Use 'peers' command to check connection status.")
 }
 
 // handleDisconnect disconnects from a peer.
@@ -297,7 +392,7 @@ func handleDisconnect(client *socket.Client, args []string, jsonOutput bool) {
 	}
 
 	nodeID := args[0]
-	resp, err := client.SendRequest(socket.CmdDisconnect, map[string]string{"node_id": nodeID})
+	resp, err := client.SendRequest(socket.CmdDisconnectPeer, map[string]string{"node_id": nodeID})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Request failed: %v\n", err)
 		os.Exit(1)
@@ -314,4 +409,34 @@ func handleDisconnect(client *socket.Client, args []string, jsonOutput bool) {
 func printJSON(v interface{}) {
 	data, _ := json.MarshalIndent(v, "", "  ")
 	fmt.Println(string(data))
+}
+
+// formatBytes formats bytes as human-readable.
+func formatBytes(n uint64) string {
+	if n < 1024 {
+		return fmt.Sprintf("%d B", n)
+	}
+	if n < 1024*1024 {
+		return fmt.Sprintf("%.1f KiB", float64(n)/1024)
+	}
+	if n < 1024*1024*1024 {
+		return fmt.Sprintf("%.1f MiB", float64(n)/(1024*1024))
+	}
+	return fmt.Sprintf("%.2f GiB", float64(n)/(1024*1024*1024))
+}
+
+// formatDurationStr formats duration in seconds to human-readable string.
+func formatDurationStr(seconds int64) string {
+	d := time.Duration(seconds) * time.Second
+	if d < time.Minute {
+		return fmt.Sprintf("%d seconds", seconds)
+	}
+	if d < time.Hour {
+		mins := int(d.Minutes())
+		secs := int(d.Seconds()) % 60
+		return fmt.Sprintf("%d minutes %d seconds", mins, secs)
+	}
+	hours := int(d.Hours())
+	mins := int(d.Minutes()) % 60
+	return fmt.Sprintf("%d hours %d minutes", hours, mins)
 }

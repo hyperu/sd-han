@@ -1,30 +1,9 @@
 # =============================================
 # SD-HAN Client Test Dockerfile
-# Used for integration testing with NAT scenarios
-#
-# Build with: podman build -t sd-han-client -f tests/Dockerfile.client .
-# Build with Docker: docker build -t sd-han-client -f tests/Dockerfile.client .
+# Simple Alpine image for testing
 # =============================================
 
-# Build stage for Go client
-# Use multi-stage build to keep image small
-FROM docker.io/golang:1.21-alpine AS client-build
-
-WORKDIR /build
-
-# Copy source code
-COPY . .
-
-# Install dependencies
-RUN apk add --no-cache git make
-
-# Build the daemon
-RUN cd sd-han && go mod download && \
-    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /usr/local/bin/sd-han-daemon ./cmd/daemon && \
-    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /usr/local/bin/sd-han-cli ./cmd/cli
-
-# Runtime stage
-FROM alpine:3.19 AS client-runtime
+FROM dockerproxy.net/library/alpine:3.23.3 AS client-runtime
 
 # Install runtime dependencies
 RUN apk add --no-cache \
@@ -34,48 +13,18 @@ RUN apk add --no-cache \
     coreutils \
     bind-tools \
     tcpdump \
+    wireguard-tools \
     && rm -rf /var/cache/apk/*
 
-# Create user for non-root testing
-RUN addgroup -g 1000 sdlan && \
-    adduser -u 1000 -G sdlan -s /bin/sh -D sdlan
-
 # Create directories
-RUN mkdir -p /etc/sd-han /var/log/sd-han /var/run/sd-han && \
-    chown -R sdlan:sdlan /etc/sd-han /var/log/sd-han /var/run/sd-han
+RUN mkdir -p /etc/sd-han /var/log/sd-han /var/run/sd-han
 
-# Copy binaries from build stage
-COPY --from=client-build /usr/local/bin/sd-han-daemon /usr/local/bin/sd-han-daemon
-COPY --from=client-build /usr/local/bin/sd-han-cli /usr/local/bin/sd-han-cli
+# Copy pre-built binaries
+COPY tests/integration/bin/sdhan-daemon /usr/local/bin/sd-han-daemon
+COPY tests/integration/bin/sdhan-cli /usr/local/bin/sd-han-cli
 
 # Copy default config
-COPY --from=client-build /build/sd-han/tests/config.client.yaml /etc/sd-han/config.yaml
-
-# Switch to non-root user
-USER sdlan
-
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:8188/health || exit 1
+COPY tests/config.client.yaml /etc/sd-han/config.yaml
 
 # Default entrypoint
-ENTRYPOINT ["sd-han-daemon"]
-CMD ["-c", "/etc/sd-han/config.yaml"]
-
-# =============================================
-# Target: client-test (used in docker-compose)
-# =============================================
-# Just the runtime with test utilities
-FROM client-runtime AS client-test
-
-# Add test utilities
-RUN apk add --no-cache \
-    python3 \
-    py3-pip \
-    && pip install --no-cache-dir requests websockets
-
-# Test scripts volume
-VOLUME ["/tests"]
-
-# Override entrypoint for testing
 ENTRYPOINT ["/bin/sh"]

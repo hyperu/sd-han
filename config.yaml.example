@@ -1,10 +1,14 @@
-# SD-LAN Configuration Example
+# SDHAN Configuration Example
 # ====================================
 
 # Node Identification
-node_id: "your-node-name"           # Unique identifier for this node
+node_id: "your-device-name"         # Unique identifier (e.g., "beijing-desktop", "home-laptop")
 alias_ip: "10.10.170.1"            # Your virtual LAN IP address
 subnet: "10.10.170.0/24"           # Virtual LAN subnet
+
+# Port Forwarding (optional - for nodes behind NAT with port forwarding)
+# public_ip: "203.0.113.50"        # Your external/public IP address
+# public_port: 51820               # External port forwarded to your PC
 
 # Coordinator Configuration
 coordinator:
@@ -13,7 +17,7 @@ coordinator:
 
 # WireGuard Configuration
 wireguard:
-  listen_port: 51820                # WireGuard UDP port
+  listen_port: 51822                # WireGuard UDP port (try 51822 if 51820 is blocked)
   interface: "wg0"                  # Interface name
 
 # NAT Traversal Configuration
@@ -42,7 +46,7 @@ mtu:
 # Logging Configuration
 logging:
   level: "info"                     # debug, info, warn, error
-  file: "/var/log/sd-lan/daemon.log"
+  file: "/var/log/sdhan/daemon.log"
   max_size: "10M"                   # Max log file size
   backup_count: 3                    # Number of backup logs to keep
 

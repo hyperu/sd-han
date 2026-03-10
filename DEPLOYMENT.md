@@ -1,10 +1,10 @@
-# SD-HAN Deployment Guide
+# SDHAN Deployment Guide
 
-This guide covers deploying SD-HAN (Software-Defined Home Area Network) in production.
+This guide covers deploying SDHAN (Software-Defined Home Area Network) in production.
 
 ## Overview
 
-SD-HAN is a WireGuard-based virtual LAN solution that enables secure peer-to-peer connections across different networks and NAT types.
+SDHAN is a WireGuard-based virtual LAN solution that enables secure peer-to-peer connections across different networks and NAT types.
 
 ### Architecture
 
@@ -72,7 +72,7 @@ SD-HAN is a WireGuard-based virtual LAN solution that enables secure peer-to-pee
 | Windows | ⚠️ requires WDK | ✅ default |
 | FreeBSD | ❌ not available | ✅ default |
 
-**Note**: SD-HAN uses `wireguard-go` by default on all platforms for maximum compatibility. Native kernel modules provide better performance but require additional installation on non-Linux platforms.
+**Note**: SDHAN uses `wireguard-go` by default on all platforms for maximum compatibility. Native kernel modules provide better performance but require additional installation on non-Linux platforms.
 
 ### Platform-Specific Documentation
 
@@ -88,30 +88,30 @@ Detailed platform-specific guides are available:
 
 #### Coordinator
 ```bash
-# Build coordinator image
-cd sd-han/coordinator
-docker build -t sd-han-coordinator .
+# Build coordinator image (Go implementation)
+cd sdhan/coordinator
+docker build -t sdhan-coordinator .
 
 # Run coordinator
 docker run -d \
-  --name sd-han-coordinator \
+  --name sdhan-coordinator \
   -p 51821:51821 \
-  -v /data/sd-han:/data \
-  sd-han-coordinator
+  -v /data/sdhan:/var/lib/sdhan \
+  sdhan-coordinator
 ```
 
 #### Client Nodes
 ```bash
 # Build client image
-cd sd-han
-docker build -t sd-han-client -f tests/Dockerfile.client .
+cd sdhan
+docker build -t sdhan-client -f tests/Dockerfile.client .
 
 # Run client
 docker run -d \
-  --name sd-han-client \
+  --name sdhan-client \
   --cap-add NET_ADMIN \
   --device /dev/net/tun \
-  sd-han-client
+  sdhan-client
 ```
 
 ## Platform-Specific Installation
@@ -122,30 +122,40 @@ docker run -d \
 # Build or download binaries for Linux
 make build-linux
 
-# Install binaries and systemd service
+# Install binaries and systemd services
 sudo make install
 
 # Create config directory
-sudo mkdir -p /etc/sd-han
-sudo cp config.yaml.example /etc/sd-han/config.yaml
+sudo mkdir -p /etc/sdhan
+sudo cp config.yaml.example /etc/sdhan/config.yaml
 
-# Enable and start service
-sudo systemctl enable sd-han-daemon
-sudo systemctl start sd-han-daemon
+# Install coordinator service (if running coordinator server)
+sudo make install-coordinator
+
+# Enable and start services
+sudo systemctl enable sdhan-daemon sdhan-coordinator
+sudo systemctl start sdhan-daemon sdhan-coordinator
 
 # Check status
-sudo systemctl status sd-han-daemon
+sudo systemctl status sdhan-daemon
+sudo systemctl status sdhan-coordinator
 
 # View logs
-sudo journalctl -u sd-han-daemon -f
+sudo journalctl -u sdhan-daemon -f
+sudo journalctl -u sdhan-coordinator -f
 ```
 
 **Manual Service Installation:**
 ```bash
-sudo cp deploy/systemd/sd-han-daemon.service /etc/systemd/system/
+# Daemon service
+sudo cp deploy/systemd/sdhan-daemon.service /etc/systemd/system/
+
+# Coordinator service (Go implementation)
+sudo cp deploy/systemd/sdhan-coordinator.service /etc/systemd/system/
+
 sudo systemctl daemon-reload
-sudo systemctl enable sd-han-daemon
-sudo systemctl start sd-han-daemon
+sudo systemctl enable sdhan-daemon sdhan-coordinator
+sudo systemctl start sdhan-daemon sdhan-coordinator
 ```
 
 ### macOS (launchd)
@@ -156,39 +166,39 @@ make build-darwin
 
 # Create directories
 mkdir -p ~/Library/LaunchAgents
-mkdir -p /var/log/sd-han
-mkdir -p /etc/sd-han
+mkdir -p /var/log/sdhan
+mkdir -p /etc/sdhan
 
 # Copy binary
-cp bin/sd-han-daemon-darwin-amd64 /usr/local/bin/sd-han-daemon
-cp bin/sd-han-cli-darwin-amd64 /usr/local/bin/sd-han-cli
+cp bin/sdhan-daemon-darwin-amd64 /usr/local/bin/sdhan-daemon
+cp bin/sdhan-cli-darwin-amd64 /usr/local/bin/sdhan-cli
 
 # Install launchd plist (per-user)
-cp deploy/launchd/com.sd-han.daemon.plist ~/Library/LaunchAgents/
+cp deploy/launchd/com.sdhan.daemon.plist ~/Library/LaunchAgents/
 
 # Or for system-wide (requires root)
-sudo cp deploy/launchd/com.sd-han.daemon.plist /Library/LaunchDaemons/
+sudo cp deploy/launchd/com.sdhan.daemon.plist /Library/LaunchDaemons/
 
 # Load and start service
-launchctl load ~/Library/LaunchAgents/com.sd-han.daemon.plist
-launchctl start com.sd-han.daemon
+launchctl load ~/Library/LaunchAgents/com.sdhan.daemon.plist
+launchctl start com.sdhan.daemon
 
 # Check status
-launchctl list | grep sd-han
+launchctl list | grep sdhan
 
 # Manage service
-launchctl stop com.sd-han.daemon    # Stop
-launchctl start com.sd-han.daemon   # Start
-launchctl unload ~/Library/LaunchAgents/com.sd-han.daemon.plist  # Unload
+launchctl stop com.sdhan.daemon    # Stop
+launchctl start com.sdhan.daemon   # Start
+launchctl unload ~/Library/LaunchAgents/com.sdhan.daemon.plist  # Unload
 
 # View logs
-tail -f /var/log/sd-han/daemon.log
+tail -f /var/log/sdhan/daemon.log
 ```
 
 **Homebrew Alternative (when available):**
 ```bash
-brew install sd-han
-brew services start sd-han
+brew install sdhan
+brew services start sdhan
 brew services list
 ```
 
@@ -202,42 +212,42 @@ make build-windows
 choco install nssm
 
 # Create directories
-mkdir "C:\Program Files\SD-HAN"
-mkdir "C:\Program Files\SD-HAN\logs"
+mkdir "C:\Program Files\SDHAN"
+mkdir "C:\Program Files\SDHAN\logs"
 
 # Copy binary
-cp bin/sd-han-daemon-windows-amd64.exe "C:\Program Files\SD-HAN\"
-cp config.yaml.example "C:\Program Files\SD-HAN\config.yaml"
+cp bin/sdhan-daemon-windows-amd64.exe "C:\Program Files\SDHAN\"
+cp config.yaml.example "C:\Program Files\SDHAN\config.yaml"
 
 # Edit config.yaml with your settings
 
 # Install service using NSSM
-nssm install sd-han-daemon "C:\Program Files\SD-HAN\sd-han-daemon-windows-amd64.exe"
-nssm set sd-han-daemon AppParameters "-config C:\Program Files\SD-HAN\config.yaml"
-nssm set sd-han-daemon AppDirectory "C:\Program Files\SD-HAN"
-nssm set sd-han-daemon DisplayName "SD-HAN Daemon"
-nssm set sd-han-daemon Description "Software Defined Home Area Network - VPN daemon"
-nssm set sd-han-daemon AppStdout "C:\Program Files\SD-HAN\logs\daemon.log"
-nssm set sd-han-daemon AppStderr "C:\Program Files\SD-HAN\logs\daemon.log"
-nssm set sd-han-daemon AppExit Default 1
+nssm install sdhan-daemon "C:\Program Files\SDHAN\sdhan-daemon-windows-amd64.exe"
+nssm set sdhan-daemon AppParameters "-config C:\Program Files\SDHAN\config.yaml"
+nssm set sdhan-daemon AppDirectory "C:\Program Files\SDHAN"
+nssm set sdhan-daemon DisplayName "SDHAN Daemon"
+nssm set sdhan-daemon Description "Software Defined Home Area Network - VPN daemon"
+nssm set sdhan-daemon AppStdout "C:\Program Files\SDHAN\logs\daemon.log"
+nssm set sdhan-daemon AppStderr "C:\Program Files\SDHAN\logs\daemon.log"
+nssm set sdhan-daemon AppExit Default 1
 
 # Start the service
-nssm start sd-han-daemon
+nssm start sdhan-daemon
 
 # Manage service
-nssm status sd-han-daemon      # Check status
-nssm stop sd-han-daemon        # Stop
-nssm restart sd-han-daemon      # Restart
-nssm edit sd-han-daemon         # Edit parameters
-nssm remove sd-han-daemon confirm  # Remove service
+nssm status sdhan-daemon      # Check status
+nssm stop sdhan-daemon        # Stop
+nssm restart sdhan-daemon      # Restart
+nssm edit sdhan-daemon         # Edit parameters
+nssm remove sdhan-daemon confirm  # Remove service
 ```
 
 **Using sc.exe (built-in):**
 ```powershell
 # Create service (basic, no logging)
-sc create sd-han-daemon binPath= "C:\Program Files\SD-HAN\sd-han-daemon-windows-amd64.exe -config C:\Program Files\SD-HAN\config.yaml"
-sc config sd-han-daemon start= auto
-sc start sd-han-daemon
+sc create sdhan-daemon binPath= "C:\Program Files\SDHAN\sdhan-daemon-windows-amd64.exe -config C:\Program Files\SDHAN\config.yaml"
+sc config sdhan-daemon start= auto
+sc start sdhan-daemon
 ```
 
 ### FreeBSD (rc.d)
@@ -248,35 +258,35 @@ make build-freebsd
 
 # Create directories
 sudo mkdir -p /usr/local/etc/rc.d
-sudo mkdir -p /var/log/sd-han
-sudo mkdir -p /etc/sd-han
+sudo mkdir -p /var/log/sdhan
+sudo mkdir -p /etc/sdhan
 
 # Copy binary
-sudo cp bin/sd-han-daemon-freebsd-amd64 /usr/local/bin/sd-han-daemon
-sudo cp bin/sd-han-cli-freebsd-amd64 /usr/local/bin/sd-han-cli
+sudo cp bin/sdhan-daemon-freebsd-amd64 /usr/local/bin/sdhan-daemon
+sudo cp bin/sdhan-cli-freebsd-amd64 /usr/local/bin/sdhan-cli
 
 # Copy rc.d script
-sudo cp deploy/freebsd/sd-han /usr/local/etc/rc.d/sd-han
-sudo chmod +x /usr/local/etc/rc.d/sd-han
+sudo cp deploy/freebsd/sdhan /usr/local/etc/rc.d/sdhan
+sudo chmod +x /usr/local/etc/rc.d/sdhan
 
 # Copy config
-sudo cp config.yaml.example /etc/sd-han/config.yaml
+sudo cp config.yaml.example /etc/sdhan/config.yaml
 
 # Enable service
 echo 'sd_han_enable="YES"' | sudo tee -a /etc/rc.conf
-echo 'sd_han_config="/etc/sd-han/config.yaml"' | sudo tee -a /etc/rc.conf
+echo 'sd_han_config="/etc/sdhan/config.yaml"' | sudo tee -a /etc/rc.conf
 
 # Start service
-sudo service sd-han start
+sudo service sdhan start
 
 # Manage service
-sudo service sd-han status    # Check status
-sudo service sd-han stop      # Stop
-sudo service sd-han restart   # Restart
-sudo service sd-han reload    # Reload config
+sudo service sdhan status    # Check status
+sudo service sdhan stop      # Stop
+sudo service sdhan restart   # Restart
+sudo service sdhan reload    # Reload config
 
 # View logs
-tail -f /var/log/sd-han/daemon.log
+tail -f /var/log/sdhan/daemon.log
 ```
 
 ### Building All Platforms
@@ -295,25 +305,25 @@ make build-freebsd  # FreeBSD (amd64)
 Binaries are output to `bin/` directory:
 ```
 bin/
-├── sd-han-daemon-linux-amd64
-├── sd-han-cli-linux-amd64
-├── sd-han-p2p-linux-amd64
-├── sd-han-daemon-darwin-amd64
-├── sd-han-daemon-darwin-arm64
-├── sd-han-cli-darwin-amd64
-├── sd-han-cli-darwin-arm64
-├── sd-han-daemon-windows-amd64.exe
-├── sd-han-cli-windows-amd64.exe
-├── sd-han-daemon-freebsd-amd64
-└── sd-han-cli-freebsd-amd64
+├── sdhan-daemon-linux-amd64
+├── sdhan-cli-linux-amd64
+├── sdhan-p2p-linux-amd64
+├── sdhan-daemon-darwin-amd64
+├── sdhan-daemon-darwin-arm64
+├── sdhan-cli-darwin-amd64
+├── sdhan-cli-darwin-arm64
+├── sdhan-daemon-windows-amd64.exe
+├── sdhan-cli-windows-amd64.exe
+├── sdhan-daemon-freebsd-amd64
+└── sdhan-cli-freebsd-amd64
 ```
 
 ## Build from Source
 
 ```bash
 # Clone and build
-git clone https://github.com/your-org/sd-han.git
-cd sd-han
+git clone https://github.com/your-org/sdhan.git
+cd sdhan
 
 # Build for current platform
 make build
@@ -334,11 +344,11 @@ make build-all
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SD-HAN_CONFIG` | `/etc/sd-han/config.yaml` | Config file path |
-| `SD-HAN_DB_PATH` | `/tmp/sd-han.db` | SQLite database path |
-| `SD-HAN_SUBNET` | `10.10.170.0/24` | Virtual LAN subnet |
-| `SD-HAN_LISTEN_HOST` | `0.0.0.0` | Listen address |
-| `SD-HAN_LISTEN_PORT` | `51821` | Listen port |
+| `SDHAN_CONFIG` | `/etc/sdhan/config.yaml` | Config file path |
+| `SDHAN_DB_PATH` | `/tmp/sdhan.db` | SQLite database path |
+| `SDHAN_SUBNET` | `10.10.170.0/24` | Virtual LAN subnet |
+| `SDHAN_LISTEN_HOST` | `0.0.0.0` | Listen address |
+| `SDHAN_LISTEN_PORT` | `51821` | Listen port |
 
 ### Configure Firewall
 
@@ -361,21 +371,319 @@ sudo firewall-cmd --permanent --add-port=51821/udp
 sudo make install-coordinator
 
 # Create required directories
-sudo mkdir -p /opt/sd-han /var/lib/sd-han /var/log/sd-han
+sudo mkdir -p /opt/sdhan /var/lib/sdhan /var/log/sdhan
 
 # Enable and start
-sudo systemctl enable sd-han-coordinator
-sudo systemctl start sd-han-coordinator
+sudo systemctl enable sdhan-coordinator
+sudo systemctl start sdhan-coordinator
 ```
 
-Service file is at `deploy/systemd/sd-han-coordinator.service`.
+Service file is at `deploy/systemd/sdhan-coordinator.service`.
+
+## Coordinator API Reference
+
+### REST Endpoints
+
+#### Health Check
+
+```bash
+GET /health
+```
+
+Response:
+```json
+{
+  "status": "ok",
+  "timestamp": 1704067200
+}
+```
+
+#### Register Node
+
+```bash
+POST /api/v1/nodes/register
+Content-Type: application/json
+
+{
+  "node_id": "beijing-desktop",
+  "public_key": "abc123xyz...",
+  "listen_port": 51820,
+  "alias_ip": "10.10.170.1"
+}
+```
+
+Response:
+```json
+{
+  "status": "ok",
+  "node_id": "beijing-desktop",
+  "nat_type": "full_cone"
+}
+```
+
+#### Heartbeat
+
+```bash
+POST /api/v1/nodes/{node_id}/heartbeat
+```
+
+Response:
+```json
+{"status": "ok"}
+```
+
+#### List Nodes
+
+```bash
+GET /api/v1/nodes
+```
+
+Response:
+```json
+{
+  "nodes": [
+    {
+      "node_id": "beijing-desktop",
+      "alias_ip": "10.10.170.1",
+      "public_key": "...",
+      "nat_type": "full_cone",
+      "last_seen": 1704067200,
+      "reachable": true
+    }
+  ]
+}
+```
+
+#### Allocate IP
+
+```bash
+POST /api/v1/ipam/allocate
+Content-Type: application/json
+
+{
+  "node_id": "beijing-desktop",
+  "subnet": "10.10.170.0/24"
+}
+```
+
+Response:
+```json
+{
+  "ip": "10.10.170.2",
+  "subnet": "10.10.170.0/24"
+}
+```
+
+#### NAT Detection
+
+```bash
+POST /api/v1/nodes/detect-nat
+Content-Type: application/json
+
+{
+  "node_id": "beijing-desktop",
+  "stun_servers": ["stun.l.google.com:19302"],
+  "mapped_ip": "203.0.113.1",
+  "mapped_port": 12345,
+  "source_ip": "192.168.1.100",
+  "source_port": 54321
+}
+```
+
+Response:
+```json
+{
+  "nat_type": "full_cone",
+  "mapped_ip": "203.0.113.1",
+  "mapped_port": 12345,
+  "success": true,
+  "message": "Full Cone NAT detected"
+}
+```
+
+#### Query NAT Type
+
+```bash
+GET /api/v1/nodes/{node_id}/nat-type
+```
+
+Response:
+```json
+{
+  "node_id": "beijing-desktop",
+  "nat_type": "full_cone"
+}
+```
+
+### ACL Endpoints
+
+#### Get Default Policy
+
+```bash
+GET /api/v1/acl/default
+```
+
+Response:
+```json
+{
+  "default_policy": "allow"
+}
+```
+
+#### Set Default Policy
+
+```bash
+PUT /api/v1/acl/default
+Content-Type: application/json
+
+{
+  "policy": "deny"
+}
+```
+
+Response:
+```json
+{
+  "status": "ok",
+  "default_policy": "deny"
+}
+```
+
+#### List ACL Rules
+
+```bash
+GET /api/v1/acl/rules
+```
+
+Response:
+```json
+{
+  "rules": [
+    {
+      "peer_id": "shanghai-laptop",
+      "policy": "allow",
+      "allowed_ips": ["10.10.170.0/24"]
+    }
+  ],
+  "count": 1
+}
+```
+
+#### Add ACL Rule
+
+```bash
+POST /api/v1/acl/rules
+Content-Type: application/json
+
+{
+  "peer_id": "shanghai-laptop",
+  "policy": "allow",
+  "allowed_ips": ["10.10.170.0/24"]
+}
+```
+
+Response:
+```json
+{
+  "status": "ok",
+  "rule": {
+    "peer_id": "shanghai-laptop",
+    "policy": "allow",
+    "allowed_ips": ["10.10.170.0/24"]
+  }
+}
+```
+
+#### Remove ACL Rule
+
+```bash
+DELETE /api/v1/acl/rules/{peer_id}
+```
+
+Response:
+```json
+{"status": "ok"}
+```
+
+#### List Blocked Peers
+
+```bash
+GET /api/v1/acl/blocked
+```
+
+Response:
+```json
+{
+  "blocked_peers": ["unknown-node"],
+  "count": 1
+}
+```
+
+#### Block Peer
+
+```bash
+POST /api/v1/acl/block/{peer_id}
+```
+
+Response:
+```json
+{
+  "status": "ok",
+  "peer_id": "unknown-node",
+  "action": "blocked"
+}
+```
+
+#### Unblock Peer
+
+```bash
+DELETE /api/v1/acl/block/{peer_id}
+```
+
+Response:
+```json
+{
+  "status": "ok",
+  "peer_id": "unknown-node",
+  "action": "unblocked"
+}
+```
+
+#### Check ACL
+
+```bash
+GET /api/v1/acl/check/{peer_id}/{target_ip}
+```
+
+Response:
+```json
+{
+  "allowed": true,
+  "reason": "allowed by rule",
+  "peer_id": "shanghai-laptop",
+  "target_ip": "10.10.170.2"
+}
+```
+
+### WebSocket Endpoint
+
+Connect for real-time peer updates:
+
+```bash
+ws://coordinator:51821/api/v1/ws/{node_id}
+```
+
+Events received:
+- `peer_connected` - New peer available
+- `peer_disconnected` - Peer went offline
+- `nat_updated` - Peer's NAT type changed
 
 ## Client Configuration
 
-### Minimal Config (`/etc/sd-han/config.yaml`)
+### Minimal Config (`/etc/sdhan/config.yaml`)
 
 ```yaml
-node_id: "beijing-office"
+node_id: "beijing-desktop"
 alias_ip: "10.10.170.1"
 subnet: "10.10.170.0/24"
 
@@ -394,7 +702,7 @@ nat_traversal:
 
 ```yaml
 # Node Identification
-node_id: "your-unique-node-name"
+node_id: "your-device-name"  # e.g., "beijing-desktop", "home-laptop"
 alias_ip: "10.10.170.X"  # Unique in subnet
 subnet: "10.10.170.0/24"
 
@@ -424,7 +732,7 @@ mtu:
 # Logging
 logging:
   level: "info"
-  file: "/var/log/sd-han/daemon.log"
+  file: "/var/log/sdhan/daemon.log"
 
 # Safety
 safety:
@@ -536,7 +844,7 @@ logging:
     - type: "syslog"
       address: "/dev/log"
     - type: "file"
-      path: "/var/log/sd-han/coordinator.log"
+      path: "/var/log/sdhan/coordinator.log"
 ```
 
 ## Troubleshooting
@@ -553,7 +861,7 @@ curl http://coordinator:51821/api/v1/nodes
 
 ### View Daemon Logs
 ```bash
-sudo journalctl -u sd-han-daemon -f
+sudo journalctl -u sdhan-daemon -f
 ```
 
 ### Common Issues
@@ -578,14 +886,14 @@ sudo journalctl -u sd-han-daemon -f
 ### Coordinator Database
 ```bash
 # Backup
-cp /var/lib/sd-han/coordinator.db /backup/sd-han-$(date +%Y%m%d).db
+cp /var/lib/sdhan/coordinator.db /backup/sdhan-$(date +%Y%m%d).db
 
 # Restore
-cp /backup/sd-han-*.db /var/lib/sd-han/coordinator.db
+cp /backup/sdhan-*.db /var/lib/sdhan/coordinator.db
 ```
 
 ### Configuration
 ```bash
 # Backup config
-cp /etc/sd-han/config.yaml /backup/config-$(hostname).yaml
+cp /etc/sdhan/config.yaml /backup/config-$(hostname).yaml
 ```

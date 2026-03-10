@@ -95,7 +95,7 @@ EOF
         fi
         ;;
     help|*)
-        echo "AI Task Runner - SD-HAN"
+        echo "AI Task Runner - SDHAN"
         echo ""
         echo "Usage: $0 <task> [options]"
         echo ""

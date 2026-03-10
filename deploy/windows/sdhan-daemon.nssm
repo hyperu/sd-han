@@ -1,0 +1,56 @@
+; SDHAN Windows Service Configuration for NSSM (Non-Sucking Service Manager)
+;
+; Install: nssm install sdhan-daemon
+; Start:   nssm start sdhan-daemon
+; Stop:    nssm stop sdhan-daemon
+; Remove:  nssm remove sdhan-daemon confirm
+
+[service]
+Name=sdhan-daemon
+DisplayName=SDHAN Daemon
+Description=Software Defined Home Area Network - WireGuard-based VPN daemon
+Application=C:\Program Files\SDHAN\sdhan-daemon-windows-amd64.exe
+AppParameters=-config C:\Program Files\SDHAN\config.yaml
+AppDirectory=C:\Program Files\SDHAN
+AppExit=Default
+AppStdout=C:\Program Files\SDHAN\logs\daemon.log
+AppStderr=C:\Program Files\SDHAN\logs\daemon.log
+AppStdoutCreationDisposition=4
+AppStderrCreationDisposition=4
+AppCloseHandleFilter=Timeout
+
+[options]
+AppEnvironmentExtra=PATH=C:\Program Files\SDHAN;C:\Program Files\WireGuard
+AppNoConsole=true
+AppPriority=0x00200000
+AppStopMethodSkip=0
+AppStopMethodConsole=1
+AppStopMethodWindow=2
+AppStopMethodService=3
+AppKillProcessTree=1
+AppKillExe=
+AppRestartDelay=5000
+AppRestartDelayAfterFailure=5000
+AppRestartCount=3
+AppRestartMinutes=0
+AppExitDefault=1
+AppExit1=1
+AppExit2=0
+AppExit3=0
+
+[I/O]
+AppRedirectApplyToChildren=0
+AppRedirectStdout=1
+AppRedirectStderr=1
+AppCreateStdoutRedirectFile=1
+AppCreateStderrRedirectFile=1
+
+[app]
+; For 64-bit Windows:
+Application=C:\Program Files\SDHAN\sdhan-daemon-windows-amd64.exe
+
+[parameters]
+-config=C:\Program Files\SDHAN\config.yaml
+
+[environment]
+SD_HAN_LOG_LEVEL=info

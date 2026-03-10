@@ -1,4 +1,4 @@
-// Package daemon provides peer management for SD-HAN.
+// Package daemon provides peer management for SDHAN.
 //
 // This package handles:
 // - Peer state tracking (online/offline, connection status)
@@ -146,17 +146,17 @@ func (pm *PeerManager) UpdatePeers(peers []types.PeerInfo) {
 func (pm *PeerManager) ConnectPeer(ctx context.Context, nodeID string) error {
 	pm.mu.Lock()
 	peer, ok := pm.peers[nodeID]
-	pm.mu.Unlock()
-
 	if !ok {
+		pm.mu.Unlock()
 		return fmt.Errorf("peer not found: %s", nodeID)
 	}
 
-	// Check connection cache
+	// Check connection cache (within lock to avoid race)
 	if entry := pm.connCache.Get(peer.Info.AliasIP); entry != nil && entry.IsValid() && entry.Status.IsConnected() {
 		// Use cached connection
 		peer.Status = entry.Status
 		peer.connCache = entry
+		pm.mu.Unlock()
 		return nil
 	}
 
@@ -168,10 +168,12 @@ func (pm *PeerManager) ConnectPeer(ctx context.Context, nodeID string) error {
 
 	if canPunch && pm.cfg.PreferP2P {
 		// Try direct P2P connection with hole punching
+		pm.mu.Unlock()
 		return pm.connectP2P(ctx, peer)
 	}
 
 	// Fall back to relay
+	pm.mu.Unlock()
 	return pm.connectRelay(ctx, peer)
 }
 
@@ -186,9 +188,21 @@ func (pm *PeerManager) connectP2P(ctx context.Context, peer *ManagedPeer) error 
 		// peer.Info contains public IP and port
 	}
 
-	// Update peer status
+	// Update peer status - use PublicIP (not PublicKey which is a WireGuard key)
+	peerIP := peer.Info.PublicIP
+	if peerIP == "" {
+		// Fallback: if no public IP known, try using the NAT-derived endpoint
+		// This would be obtained from the hole punching process
+		peer.Status = types.StatusPending
+		return fmt.Errorf("peer public IP not available for P2P connection")
+	}
 	peer.Status = types.StatusP2P
-	peer.Endpoint = fmt.Sprintf("%s:%d", peer.Info.PublicKey, peer.Info.ListenPort)
+	// Use PublicPort if available (for port forwarding), otherwise use ListenPort
+	if peer.Info.PublicPort > 0 {
+		peer.Endpoint = fmt.Sprintf("%s:%d", peerIP, peer.Info.PublicPort)
+	} else {
+		peer.Endpoint = fmt.Sprintf("%s:%d", peerIP, peer.Info.ListenPort)
+	}
 
 	return nil
 }
@@ -218,6 +232,14 @@ func (pm *PeerManager) disconnectPeer(nodeID string) {
 	if pm.wgTunnel != nil {
 		pm.wgTunnel.RemovePeer(peer.Info.PublicKey)
 	}
+
+	// Remove from connection cache
+	if peer.Info.AliasIP != "" {
+		pm.connCache.Remove(peer.Info.AliasIP)
+	}
+
+	// Clear NAT mappings and other state
+	peer.connCache = nil
 
 	peer.Status = types.StatusPending
 	peer.Endpoint = ""

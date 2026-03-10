@@ -1,4 +1,4 @@
-# FreeBSD Service Management for SD-HAN
+# FreeBSD Service Management for SDHAN
 
 ## Using rc.d (Recommended)
 
@@ -9,52 +9,52 @@ FreeBSD uses the `rc.d` system for service management.
 ```bash
 # Create directories
 sudo mkdir -p /usr/local/etc/rc.d
-sudo mkdir -p /var/log/sd-han
-sudo mkdir -p /etc/sd-han
+sudo mkdir -p /var/log/sdhan
+sudo mkdir -p /etc/sdhan
 
 # Copy rc.d script
-sudo cp deploy/freebsd/sd-han /usr/local/etc/rc.d/sd-han
-sudo chmod +x /usr/local/etc/rc.d/sd-han
+sudo cp deploy/freebsd/sdhan /usr/local/etc/rc.d/sdhan
+sudo chmod +x /usr/local/etc/rc.d/sdhan
 
 # Copy config
-sudo cp config.yaml.example /etc/sd-han/config.yaml
+sudo cp config.yaml.example /etc/sdhan/config.yaml
 
 # Enable service
 echo 'sd_han_enable="YES"' | sudo tee -a /etc/rc.conf
-echo 'sd_han_config="/etc/sd-han/config.yaml"' | sudo tee -a /etc/rc.conf
+echo 'sd_han_config="/etc/sdhan/config.yaml"' | sudo tee -a /etc/rc.conf
 
 # Start service
-sudo service sd-han start
+sudo service sdhan start
 
 # Check status
-sudo service sd-han status
+sudo service sdhan status
 ```
 
 ### Manage Service
 
 ```bash
 # Start
-sudo service sd-han start
+sudo service sdhan start
 
 # Stop
-sudo service sd-han stop
+sudo service sdhan stop
 
 # Restart
-sudo service sd-han restart
+sudo service sdhan restart
 
 # Reload config
-sudo service sd-han reload
+sudo service sdhan reload
 
 # Check status
-sudo service sd-han status
+sudo service sdhan status
 
 # View logs
-tail -f /var/log/sd-han/daemon.log
+tail -f /var/log/sdhan/daemon.log
 ```
 
 ### rc.d Script
 
-Create `/usr/local/etc/rc.d/sd-han`:
+Create `/usr/local/etc/rc.d/sdhan`:
 
 ```bash
 #!/bin/sh
@@ -71,9 +71,9 @@ Create `/usr/local/etc/rc.d/sd-han`:
 name="sd_han"
 rcvar="sd_han_enable"
 
-command="/usr/local/bin/sd-han-daemon"
-command_args="-config /etc/sd-han/config.yaml"
-pidfile="/var/run/sd-han/sd-han.pid"
+command="/usr/local/bin/sdhan-daemon"
+command_args="-config /etc/sdhan/config.yaml"
+pidfile="/var/run/sdhan/sdhan.pid"
 
 # Load rc.conf variables
 load_rc_config $name
@@ -82,7 +82,7 @@ load_rc_config $name
 sd_han_user="root"
 
 # Logging
-sd_han_log="/var/log/sd-han/daemon.log"
+sd_han_log="/var/log/sdhan/daemon.log"
 
 run_rc_command "$1"
 ```
@@ -93,33 +93,33 @@ If using FreeBSD 13+ with systemd:
 
 ```bash
 # Copy systemd service file
-sudo cp deploy/systemd/sd-han-daemon.service /usr/local/etc/systemd/system/
+sudo cp deploy/systemd/sdhan-daemon.service /usr/local/etc/systemd/system/
 
 # Enable and start
-sudo systemctl enable sd-han-daemon
-sudo systemctl start sd-han-daemon
+sudo systemctl enable sdhan-daemon
+sudo systemctl start sdhan-daemon
 
 # Check status
-sudo systemctl status sd-han-daemon
+sudo systemctl status sdhan-daemon
 ```
 
 ## Troubleshooting
 
 ```bash
 # Check if running
-pgrep -f sd-han-daemon
+pgrep -f sdhan-daemon
 
 # Manual test
-sudo /usr/local/bin/sd-han-daemon -config /etc/sd-han/config.yaml
+sudo /usr/local/bin/sdhan-daemon -config /etc/sdhan/config.yaml
 
 # Check ports
 sockstat -4 -l | grep 51820
 
 # View logs
-tail -f /var/log/sd-han/daemon.log
+tail -f /var/log/sdhan/daemon.log
 
 # Check config syntax
-/usr/local/bin/sd-han-daemon -config /etc/sd-han/config.yaml -check
+/usr/local/bin/sdhan-daemon -config /etc/sdhan/config.yaml -check
 ```
 
 ## Notes

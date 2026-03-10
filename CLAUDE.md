@@ -7,11 +7,11 @@ This document helps AI agents understand and contribute to the SD-HAN project.
 **SD-HAN** (Software Defined Home Area Network) is a WireGuard-based VPN solution for connecting nodes across cities via a coordinator server.
 
 ### Key Technologies
-- **Go 1.21+** - Main implementation language
-- **Python/FastAPI** - Coordinator server
-- **WireGuard** - VPN tunnel protocol
+- **Go 1.25+** - Main implementation language (daemon, CLI, coordinator)
+- **WireGuard** - VPN tunnel protocol (via wireguard-go)
 - **STUN** - NAT traversal detection
 - **UDP Hole Punching** - P2P connection establishment
+- **SQLite** - Coordinator node persistence (via JSON file)
 
 ### Architecture
 ```
@@ -31,30 +31,33 @@ This document helps AI agents understand and contribute to the SD-HAN project.
 sd-han/
 ├── cmd/                    # CLI entrypoints
 │   ├── daemon/main.go     # Daemon entrypoint
-│   └── cli/main.go        # CLI tool
+│   ├── cli/main.go        # CLI tool
+│   ├── p2p/main.go        # Standalone P2P tool
+│   ├── sdhand/main.go     # Coordinator server (Go)
+│   └── winsvc/main.go     # Windows service entrypoint
 ├── internal/              # Private packages
 │   ├── config/            # Configuration parsing
 │   ├── daemon/            # Daemon core logic
 │   │   ├── coordinator.go   # Coordinator client
-│   │   └── peer_manager.go   # Peer state tracking
-│   ├── nat/               # NAT traversal
-│   │   ├── detector.go       # STUN client
-│   │   └── puncher.go        # UDP hole punching
+│   │   └── peer_manager.go  # Peer state tracking
+│   ├── nat/               # NAT traversal (detection + hole punching)
+│   │   └── nat.go            # All NAT logic (no detector.go/puncher.go)
 │   ├── wireguard/         # WireGuard integration
 │   ├── mtu/               # MTU management
 │   ├── route/             # Route management
-│   └── platform/          # OS abstraction (Linux/macOS/Windows)
+│   ├── platform/          # OS abstraction (Linux/macOS/Windows)
+│   ├── acl/               # ACL management
+│   └── p2p/               # P2P protocol implementation
 ├── pkg/                   # Public packages
 │   ├── socket/            # Unix socket IPC
-│   ├── utils/             # Utilities
+│   ├── wait/              # Backoff wait utilities
+│   ├── logger/            # Logging utilities
 │   └── types/             # Core data structures
-├── coordinator/           # Python coordinator server
-│   ├── main.py           # FastAPI server
-│   ├── acl.py            # ACL implementation
-│   └── models.py         # Database models
+├── coordinator/           # Coordinator deployment
+│   └── Dockerfile.go     # Go coordinator Docker image
 └── tests/                # Tests
     ├── unit/             # Unit tests
-    └── integration/      # Integration tests
+    └── integration/      # Integration tests (docker-compose based)
 ```
 
 ## Common Tasks
@@ -62,34 +65,75 @@ sd-han/
 ### Running Tests
 ```bash
 # All tests
-go test ./tests/... -v
+go test ./... -v
+
+# Single test file
+go test ./tests/unit/nat_test.go -v
+
+# Single test function
+go test -v -run TestNATDetection ./tests/unit/
 
 # Unit tests only
-go test ./tests/unit/...
+go test ./tests/unit/... -v
 
-# Integration tests (requires coordinator)
-COORDINATOR_URL=http://localhost:51821 go test ./tests/integration/...
+# Integration tests (requires docker-compose)
+cd tests && docker-compose up -d
+go test ./tests/integration/... -v
+
+# With coverage
+go test -cover ./...
 ```
 
 ### Building
 ```bash
-# Build daemon
+# Build all binaries (daemon, CLI, P2P, Coordinator)
 make build
+
+# Build specific binary
+make build-daemon
+make build-cli
+make build-p2p
+make build-coordinator
 
 # Build for all platforms
 make build-all
 
+# Cross-compile for specific OS/arch
+GOOS=linux GOARCH=amd64 make build
+GOOS=darwin GOARCH=arm64 make build
+
 # Run linter
 make lint
+
+# Format code
+make format
+
+# Vet
+make vet
 ```
 
 ### Running Locally
 ```bash
-# Start coordinator
-cd coordinator && python main.py
+# Start coordinator (Go implementation)
+make run-coordinator
 
 # Start daemon
-./sdhan-daemon --config config.yaml
+./bin/sd-han-daemon-linux-amd64 --config config.yaml
+
+# Or use make
+make run-daemon
+```
+
+### Running Integration Tests
+```bash
+# Start test environment
+cd tests && docker-compose up -d
+
+# Run Go integration tests
+go test ./tests/integration/... -v
+
+# Stop environment
+cd tests && docker-compose down
 ```
 
 ## Code Conventions
@@ -104,20 +148,21 @@ cd coordinator && python main.py
 
 #### NAT Type Definition
 ```go
-// NATType represents the type of NAT
+// NATType represents the type of NAT (from pkg/types/types.go)
 type NATType string
 
 const (
-    NATFullCone      NATType = "full_cone"
+    NATFullCone       NATType = "full_cone"
     NATPortRestricted NATType = "port_restricted"
-    NATSymmetric     NATType = "symmetric"
-    NATPublic        NATType = "public"
-    NATUnknown       NATType = "unknown"
+    NATSymmetric      NATType = "symmetric"
+    NATPublic         NATType = "public"
+    NATPortForward    NATType = "port_forward"
+    NATUnknown        NATType = "unknown"
 )
 
 // CanPunch returns true if this NAT type supports hole punching
 func (n NATType) CanPunch() bool {
-    return n == NATFullCone || n == NATPortRestricted || n == NATPublic
+    return n == NATFullCone || n == NATPortRestricted || n == NATPublic || n == NATPortForward
 }
 ```
 
@@ -172,6 +217,14 @@ func TestFeature(t *testing.T) {
 
 ## NAT Traversal Logic
 
+### NAT Types (pkg/types/types.go)
+- `public` - No NAT, direct connection
+- `full_cone` - Full cone NAT (easiest to traverse)
+- `port_restricted` - Port-restricted cone NAT
+- `symmetric` - Symmetric NAT (hardest, requires relay)
+- `port_forward` - Port forwarding configured
+- `unknown` - Unable to determine
+
 ### Compatibility Matrix
 | Local NAT | Peer NAT | Can P2P? | Notes |
 |-----------|----------|----------|-------|
@@ -191,11 +244,13 @@ func TestFeature(t *testing.T) {
 
 ## Key Files to Understand
 
-1. **`internal/nat/nat.go`** - NAT classification and traversal logic
-2. **`internal/wireguard/keys.go`** - WireGuard key generation
-3. **`internal/daemon/coordinator.go`** - Coordinator API client
-4. **`coordinator/main.py`** - Coordinator REST API
-5. **`pkg/types/types.go`** - Core data structures
+1. **`pkg/types/types.go`** - Core data structures (NAT types, peer state, config)
+2. **`internal/nat/nat.go`** - NAT classification and hole punching logic
+3. **`internal/wireguard/keys.go`** - WireGuard key generation
+4. **`internal/daemon/coordinator.go`** - Coordinator HTTP client
+5. **`coordinator/main.py`** - Flask server handling node registration and peer lists
+6. **`internal/p2p/p2p.go`** - P2P protocol implementation
+7. **`cmd/cli/main.go`** - CLI tool implementation
 
 ## Development Workflow
 
@@ -230,13 +285,41 @@ func TestFeature(t *testing.T) {
 node_id: "my-node"
 alias_ip: "10.10.170.1"
 subnet: "10.10.170.0/24"
+
 coordinator:
   url: "http://coordinator.example.com:51821"
+  heartbeat_interval: 30
+
 wireguard:
   listen_port: 51820
   interface: "wg0"
+
 nat_traversal:
   enabled: true
+  punch_interval: 1
+  punch_count: 10
+  keepalive_interval: 20
+  auto_traverse_threshold: 3
+
+stun:
+  servers: []
+  timeout: 5
+
+mtu:
+  mode: "auto"
+  manual_mtu: 1426
+  network_type: "vpn"
+
+logging:
+  level: "info"
+  file: "/var/log/sd-han/daemon.log"
+  max_size: "10M"
+  backup_count: 3
+
+safety:
+  dry_run: false
+  rollback_enabled: true
+  confirm_destructive: true
 ```
 
 ## Common Errors and Solutions
@@ -254,20 +337,25 @@ nat_traversal:
 ## APIs and Protocols
 
 ### Coordinator REST API
+- `GET /health` - Health check
 - `POST /api/v1/nodes/register` - Register a node
 - `POST /api/v1/nodes/{id}/heartbeat` - Send heartbeat
 - `GET /api/v1/nodes` - List all nodes
 - `GET /api/v1/acl` - Get ACL rules
+- `GET /api/v1/acl/rules` - List ACL rules
+- `PUT /api/v1/acl/default` - Set default ACL policy
 
-### Message Types (Go types)
+### Message Types (pkg/types/types.go)
 ```go
 const (
-    MsgTypeRegister     = "register"
-    MsgTypeHeartbeat    = "heartbeat"
-    MsgTypePeers        = "peers"
-    MsgTypePunch        = "punch"
-    MsgTypeRelayOffer   = "relay_offer"
-    MsgTypeRelayAnswer  = "relay_answer"
+    MsgTypeRegister            = "register"
+    MsgTypePeerList            = "peer_list"
+    MsgTypeHeartbeat           = "heartbeat"
+    MsgTypeTraversalRequest    = "traversal_request"
+    MsgTypeTraversalResponse   = "traversal_response"
+    MsgTypeNodeJoined          = "node_joined"
+    MsgTypeNodeLeft            = "node_left"
+    MsgTypeError               = "error"
 )
 ```
 
@@ -277,18 +365,40 @@ const (
 - **TTL**: Varies by connection type (P2P: 40 min, Relay: 13 min)
 - **MTU**: Auto-detected, default 1420
 
-## Useful Commands
+## CLI Commands (sd-han-cli)
 
 ```bash
-# Generate WireGuard keys
-go run ./cmd/cli keys generate
+# Status
+sd-han-cli status           # Show daemon status
+sd-han-cli -json status    # JSON output
 
-# Check NAT type
-go run ./cmd/cli nat detect
+# Peers
+sd-han-cli peers           # List connected peers
 
-# List peers
-go run ./cmd/cli peers list
+# NAT
+sd-han-cli nat             # Show cached NAT info
+sd-han-cli detect-nat      # Run STUN detection
 
-# View logs
-journalctl -u sd-han -f
+# Config
+sd-han-cli config          # Show current config
+
+# Stats
+sd-han-cli stats           # Traffic statistics
+
+# Connect/Disconnect
+sd-han-cli connect <peer>  # Connect to peer
+sd-han-cli disconnect <peer> # Disconnect from peer
+```
+
+## P2P Tool Commands (sd-han-p2p)
+
+```bash
+# Discover public IP:port
+sd-han-p2p discover -port 51820
+
+# Listen for incoming P2P connections
+sd-han-p2p listen -id mynode -port 51820
+
+# Connect to peer
+sd-han-p2p connect -id mynode -peer othernode -host 203.0.113.50 -port 51820
 ```

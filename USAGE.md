@@ -35,7 +35,7 @@ sudo make install
 Edit `/etc/sd-han/config.yaml`:
 
 ```yaml
-node_id: "beijing-office"
+node_id: "beijing-desktop"
 alias_ip: "10.10.170.1"
 subnet: "10.10.170.0/24"
 
@@ -65,11 +65,70 @@ sd-han-cli status
 Output:
 ```
 === SD-HAN Status ===
-Running:   true
-Connected: false
-Peers:     0
-Uptime:    2m30s
-Public IP: 203.0.113.1
+Version:    v1.4.0
+Node ID:    beijing-desktop
+Alias IP:   10.10.170.1
+Running:    true
+Connected:  true
+Peers:      2
+Uptime:     2 hours 30 minutes
+Public IP:  203.0.113.1
+Coordinator: https://coordinator.example.com:51821
+```
+
+### 5. Check NAT Type
+
+```bash
+sd-han-cli nat
+```
+
+Output:
+```
+=== NAT Information ===
+NAT Type:    full_cone
+Mapped IP:   203.0.113.1
+Mapped Port: 12345
+Hole Punch:  true
+
+This NAT type supports hole punching well.
+P2P connections should work reliably.
+```
+
+### 6. Run NAT Detection
+
+```bash
+sd-han-cli detect-nat
+```
+
+Output:
+```
+Detecting NAT type...
+(This may take a few seconds)
+
+=== NAT Detection Result ===
+NAT Type:     full_cone
+Mapped IP:    203.0.113.1
+Mapped Port:  12345
+Can Punch:    true
+
+Interpretation:
+Your NAT type allows P2P connections through UDP hole punching.
+You should be able to connect directly to peers.
+```
+
+### 7. List Peers
+
+```bash
+sd-han-cli peers
+```
+
+Output:
+```
+=== Connected Peers ===
+Node ID          Alias IP        Status      Latency
+-------------------------------------------------------
+shanghai-laptop       10.10.170.2    p2p         25ms
+hongkong-server      10.10.170.3    relay       45ms
 ```
 
 ---
@@ -123,14 +182,14 @@ Share your public IP:port with your peer through any channel (email, chat, phone
 **Peer A (Listener Mode):**
 ```bash
 # Start listening for incoming P2P connection
-sd-han-p2p listen -id office-beijing -port 51820
+sd-han-p2p listen -id home-beijing -port 51820
 ```
 
 **Peer B (Connector Mode):**
 ```bash
 # Connect to Peer A (using their IP:port from Step 1)
-sd-han-p2p connect -id office-shanghai \
-    -peer office-beijing \
+sd-han-p2p connect -id home-shanghai \
+    -peer home-beijing \
     -host 203.0.113.50 \
     -port 12345
 ```
@@ -166,20 +225,29 @@ sd-han-p2p -debug connect ...
 
 ## CLI Commands (Coordinator Mode)
 
+### Global Options
+
+| Option | Description |
+|--------|-------------|
+| `-socket <path>` | Path to UNIX control socket (default: `/var/run/sd-han.sock`) |
+| `-json` | Output in JSON format |
+
 ### Status
 
 Show daemon status:
 
 ```bash
 sd-han-cli status
-sd-han-cli -json status  # JSON output
+sd-han-cli -json status
 ```
 
 Output includes:
+- Version, Node ID, Alias IP
 - Running state
 - Connected peers count
 - Uptime
 - Public IP address
+- Coordinator URL
 
 ### Peers
 
@@ -187,31 +255,16 @@ List connected peers:
 
 ```bash
 sd-han-cli peers
+sd-han-cli -json peers
 ```
 
 Output:
 ```
 === Connected Peers ===
-Node ID       Alias IP       Status    Latency   Traffic
-------------------------------------------------------------
-shanghai-1    10.10.170.2   p2p       25ms     ↑1.2 MiB ↓3.4 MiB
-hongkong-1   10.10.170.3   relay     45ms     ↑256 KiB ↓512 KiB
-```
-
-### Connect
-
-Connect to a specific peer:
-
-```bash
-sd-han-cli connect shanghai-office
-```
-
-### Disconnect
-
-Disconnect from a peer:
-
-```bash
-sd-han-cli disconnect shanghai-office
+Node ID          Alias IP        Status      Latency
+-------------------------------------------------------
+shanghai-laptop       10.10.170.2    p2p         25ms
+hongkong-server      10.10.170.3    relay       45ms
 ```
 
 ### Config
@@ -220,6 +273,21 @@ Show current configuration:
 
 ```bash
 sd-han-cli config
+sd-han-cli -json config
+```
+
+Output:
+```
+=== Daemon Configuration ===
+Node ID:      beijing-desktop
+Alias IP:     10.10.170.1
+Subnet:       10.10.170.0/24
+Coordinator:   https://coordinator.example.com:51821
+Interface:    wg0
+Listen Port:  51820
+NAT Enabled:  true
+MTU Mode:     auto
+MTU Value:    1420
 ```
 
 ### Stats
@@ -228,21 +296,56 @@ Show traffic statistics:
 
 ```bash
 sd-han-cli stats
+sd-han-cli -json stats
 ```
 
 Output:
 ```
 === Traffic Statistics ===
-Total Sent:     15.23 MiB
-Total Received: 32.45 MiB
+Uptime:       2 hours 30 minutes
+Total Peers:  2
+Connected:    2
+Pending:      0
+Failed:       0
+
+WireGuard Transfer:
+  Sent:       15.23 MiB
+  Received:   32.45 MiB
 ```
 
 ### NAT
 
-Show NAT type detection:
+Show NAT type information from cache:
 
 ```bash
 sd-han-cli nat
+sd-han-cli -json nat
+```
+
+### Detect-NAT
+
+Run NAT type detection with STUN:
+
+```bash
+sd-han-cli detect-nat
+```
+
+This performs actual STUN queries to determine your NAT type.
+
+### Connect
+
+Connect to a specific peer:
+
+```bash
+sd-han-cli connect shanghai-laptop
+```
+
+### Disconnect
+
+Disconnect from a peer:
+
+```bash
+sd-han-cli disconnect shanghai-laptop
 ```
 
 ### Version
@@ -253,13 +356,18 @@ Show version:
 sd-han-cli version
 ```
 
+Output:
+```
+SD-HAN CLI v1.4.0 (abc1234, 2024-01-15)
+```
+
 ## Configuration File
 
 ### Node Settings
 
 ```yaml
 # Unique node identifier
-node_id: "office-beijing-1"
+node_id: "beijing-desktop"
 
 # Your virtual IP (must be unique)
 alias_ip: "10.10.170.1"
@@ -346,6 +454,117 @@ safety:
   confirm_destructive: true     # Confirm dangerous operations
 ```
 
+### 5. ACL Management
+
+Access Control Lists (ACLs) allow you to control which peers can connect to your node.
+
+#### View Default Policy
+
+```bash
+# View current ACL settings via coordinator API
+curl http://coordinator:51821/api/v1/acl/default
+```
+
+Response:
+```json
+{
+  "default_policy": "allow"
+}
+```
+
+#### Set Default Policy
+
+```bash
+# Allow all peers by default (default)
+curl -X PUT -H "Content-Type: application/json" \
+  -d '{"policy": "allow"}' \
+  http://coordinator:51821/api/v1/acl/default
+
+# Deny all peers by default
+curl -X PUT -H "Content-Type: application/json" \
+  -d '{"policy": "deny"}' \
+  http://coordinator:51821/api/v1/acl/default
+```
+
+#### Add ACL Rule
+
+```bash
+# Allow specific peer
+curl -X POST -H "Content-Type: application/json" \
+  -d '{
+    "peer_id": "shanghai-laptop",
+    "policy": "allow",
+    "allowed_ips": ["10.10.170.0/24"]
+  }' \
+  http://coordinator:51821/api/v1/acl/rules
+
+# Deny specific peer
+curl -X POST -H "Content-Type: application/json" \
+  -d '{
+    "peer_id": "unknown-node",
+    "policy": "deny"
+  }' \
+  http://coordinator:51821/api/v1/acl/rules
+```
+
+#### List ACL Rules
+
+```bash
+curl http://coordinator:51821/api/v1/acl/rules
+```
+
+Response:
+```json
+{
+  "rules": [
+    {
+      "peer_id": "shanghai-laptop",
+      "policy": "allow",
+      "allowed_ips": ["10.10.170.0/24"]
+    }
+  ],
+  "count": 1
+}
+```
+
+#### Remove ACL Rule
+
+```bash
+curl -X DELETE http://coordinator:51821/api/v1/acl/rules/shanghai-laptop
+```
+
+#### Block/Unblock Peers
+
+```bash
+# Block a peer
+curl -X POST http://coordinator:51821/api/v1/acl/block/unknown-node
+
+# List blocked peers
+curl http://coordinator:51821/api/v1/acl/blocked
+
+# Unblock a peer
+curl -X DELETE http://coordinator:51821/api/v1/acl/block/unknown-node
+```
+
+#### Check ACL
+
+```bash
+# Check if peer can access target IP
+curl "http://coordinator:51821/api/v1/acl/check/shanghai-laptop/10.10.170.2"
+```
+
+Response:
+```json
+{
+  "allowed": true,
+  "reason": "allowed by rule",
+  "peer_id": "shanghai-laptop",
+  "target_ip": "10.10.170.2"
+}
+```
+
+---
+
 ## NAT Types
 
 SD-HAN detects four NAT types:
@@ -378,23 +597,23 @@ Peers can be in these states:
 
 ## Example Use Cases
 
-### Office to Office VPN
+### Home to Home VPN
 
 ```yaml
-# Beijing office
-node_id: "beijing-office"
+# Beijing home desktop
+node_id: "beijing-desktop"
 alias_ip: "10.10.170.1"
 ```
 
 ```yaml
-# Shanghai office
-node_id: "shanghai-office"
+# Shanghai home laptop
+node_id: "shanghai-laptop"
 alias_ip: "10.10.170.2"
 ```
 
 After both register with coordinator, they will automatically discover each other and establish P2P connection.
 
-### Home to Cloud Server
+### Cloud Server Access
 
 ```yaml
 # Home PC
@@ -598,8 +817,8 @@ routes:
 acl:
   default_policy: allow  # allow, deny
   allowed_peers:
-    - "office-beijing"
-    - "office-shanghai"
+    - "home-beijing"
+    - "home-shanghai"
   blocked_peers: []
 ```
 

@@ -502,7 +502,7 @@ func runSimpleACL(subCmd string) {
 }
 
 func printACLUsage() {
-	fmt.Println(`Usage: sd-han-cli acl <command> [arguments]
+	fmt.Print(`Usage: sdhan-cli acl <command> [arguments]
 
 Commands:
   acl info               Show ACL configuration summary
@@ -517,12 +517,12 @@ Commands:
   acl check <peer_id> <target_ip>  Check if peer can access IP
 
 Examples:
-  sd-han-cli acl info
-  sd-han-cli acl default allow
-  sd-han-cli acl allow client-a
-  sd-han-cli acl deny client-b
-  sd-han-cli acl block unknown-node
-  sd-han-cli acl check client-a 10.10.170.1
+  sdhan-cli acl info
+  sdhan-cli acl default allow
+  sdhan-cli acl allow client-a
+  sdhan-cli acl deny client-b
+  sdhan-cli acl block unknown-node
+  sdhan-cli acl check client-a 10.10.170.1
 `)
 }
 

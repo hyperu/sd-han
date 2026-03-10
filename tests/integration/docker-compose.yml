@@ -1,12 +1,12 @@
-# Integration test environment for SD-HAN
-# This creates various NAT scenarios for testing hole punching
+# Integration test environment for SDHAN
+# Using available mirror registries
 
 services:
   # NAT emulation networks using Alpine with iptables
 
   # Full Cone NAT - any internal IP:port can map to any external
   nat-fullcone:
-    image: alpine:latest
+    image: dockerproxy.net/library/alpine:3.23.3
     container_name: sdhan-nat-fullcone
     hostname: nat-fullcone
     cap_add:
@@ -27,7 +27,7 @@ services:
 
   # Port-Restricted Cone NAT - maps to same external IP:port for each destination
   nat-port-restricted:
-    image: alpine:latest
+    image: dockerproxy.net/library/alpine:3.23.3
     container_name: sdhan-nat-port-restricted
     hostname: nat-port-restricted
     cap_add:
@@ -46,7 +46,7 @@ services:
 
   # Symmetric NAT - each destination gets unique external port
   nat-symmetric:
-    image: alpine:latest
+    image: dockerproxy.net/library/alpine:3.23.3
     container_name: sdhan-nat-symmetric
     hostname: nat-symmetric
     cap_add:
@@ -65,7 +65,7 @@ services:
 
   # STUN server for NAT detection
   stun-server:
-    image: coturn/coturn:latest
+    image: docker.xuanyuan.me/coturn/coturn:latest
     container_name: sdhan-stun-server
     hostname: stun-server
     environment:
@@ -78,90 +78,45 @@ services:
       - "3478:3478/udp"
       - "3478:3478/tcp"
 
-  # Coordinator server (Python/FastAPI)
+  # Coordinator server (Go implementation)
   coordinator:
     build:
-      context: ../../coordinator
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: coordinator/Dockerfile
     container_name: sdhan-coordinator
     hostname: coordinator
     environment:
-      - DATABASE_URL=sqlite:///data/sd-han.db
-      - LOG_LEVEL=debug
+      - SDHAN_LOG_LEVEL=debug
     networks:
       - test-network
     ports:
       - "51821:51821"
     volumes:
-      - coordinator-data:/data
+      - coordinator-data:/var/lib/sdhan
     depends_on:
       - stun-server
 
   # Test client A (behind NAT)
   client-a:
-    build:
-      context: ../..
-      dockerfile: tests/integration/Dockerfile.client
+    image: dockerproxy.net/library/alpine:3.23.3
     container_name: sdhan-client-a
     hostname: client-a
-    environment:
-      - NODE_ID=client-a
-      - COORDINATOR_URL=http://coordinator:51821
-      - ALIAS_IP=10.10.170.1
-      - STUN_SERVER=stun-server:3478
+    command: >
+      sh -c "
+        apk add --no-cache curl wireguard-tools iptables && tail -f /dev/null
+      "
     networks:
       - test-network
-    depends_on:
-      - coordinator
-      - stun-server
-
-  # Test client B (behind different NAT)
-  client-b:
-    build:
-      context: ../..
-      dockerfile: tests/integration/Dockerfile.client
-    container_name: sdhan-client-b
-    hostname: client-b
-    environment:
-      - NODE_ID=client-b
-      - COORDINATOR_URL=http://coordinator:51821
-      - ALIAS_IP=10.10.170.2
-      - STUN_SERVER=stun-server:3478
-    networks:
-      - test-network
-    depends_on:
-      - coordinator
-      - stun-server
-
-  # Test client C (public IP / no NAT)
-  client-public:
-    build:
-      context: ../..
-      dockerfile: tests/integration/Dockerfile.client
-    container_name: sdhan-client-public
-    hostname: client-public
-    environment:
-      - NODE_ID=client-public
-      - COORDINATOR_URL=http://coordinator:51821
-      - ALIAS_IP=10.10.170.3
-      - STUN_SERVER=stun-server:3478
-    networks:
-      - test-network
-    depends_on:
-      - coordinator
-      - stun-server
 
   # Test runner
   test-runner:
-    image: alpine:latest
+    image: dockerproxy.net/library/alpine:3.23.3
     container_name: sdhan-test-runner
     networks:
       - test-network
     command: >
       sh -c "
-        apk add --no-cache curl go docker-cli docker-cli-compose &&
-        echo 'Test runner ready - run tests with: docker exec sdhan-test-runner go test' &&
-        tail -f /dev/null
+        apk add --no-cache curl go && tail -f /dev/null
       "
 
 networks:

@@ -163,26 +163,23 @@ services:
       - symmetric
 
   # =============================================
-  # Coordinator Server
+  # Coordinator Server (Go implementation)
   # =============================================
 
   coordinator:
     build:
-      context: ../coordinator
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: coordinator/Dockerfile.go
     container_name: sd-han-coordinator
     hostname: coordinator
     ports:
       - "51821:51821"
     environment:
-      - SD-HAN_COORDINATOR_HOST=0.0.0.0
-      - SD-HAN_COORDINATOR_PORT=51821
-      - SD-HAN_SUBNET=10.10.170.0/24
-      - SD-HAN_DB_PATH=/data/sd-han.db
+      - SD-HAN_LOG_LEVEL=info
     networks:
       - nat-network
     volumes:
-      - coordinator-data:/data:rw
+      - coordinator-data:/var/lib/sdhan:rw
       - ./logs:/var/log/sd-han:rw
 
   # =============================================
@@ -209,11 +206,14 @@ volumes:
 # Health Checks (simplified for Podman compatibility)
 # =============================================
 
+x-healthcheck: &healthcheck
+  test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:51821/health"]
+  interval: 30s
+  timeout: 10s
+  retries: 3
+  start_period: 5s
+
 services:
   coordinator:
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:51821/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 5s
+      <<: *healthcheck

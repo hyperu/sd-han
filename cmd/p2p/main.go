@@ -5,13 +5,13 @@
 //
 // Usage:
 //   # Discover your public IP:port
-//   sd-han-p2p discover -port 51820
+//   sdhan-p2p discover -port 51820
 //
 //   # Listen mode - wait for incoming connection
-//   sd-han-p2p listen -id mynode -port 51820
+//   sdhan-p2p listen -id mynode -port 51820
 //
 //   # Connect mode - initiate connection to peer
-//   sd-han-p2p connect -id mynode -peer othernode -host 203.0.113.50 -port 51820
+//   sdhan-p2p connect -id mynode -peer othernode -host 203.0.113.50 -port 51820
 package main
 
 import (
@@ -54,7 +54,7 @@ func main() {
 	flagDebug := flag.Bool("debug", false, "Enable debug logging")
 
 	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, `SD-HAN P2P Tool v%s (%s, %s)
+		fmt.Fprintf(os.Stderr, `SDHAN P2P Tool v%s (%s, %s)
 
 Usage: %s [options] <command> [command-options]
 
@@ -82,7 +82,7 @@ Examples:
 	flag.Parse()
 
 	if *flagVersion {
-		fmt.Printf("SD-HAN P2P Tool v%s (%s, %s)\n", version, commit, date)
+		fmt.Printf("SDHAN P2P Tool v%s (%s, %s)\n", version, commit, date)
 		os.Exit(0)
 	}
 
@@ -106,7 +106,7 @@ Examples:
 }
 
 func handleDiscover(cmd *flag.FlagSet, port int, stunServer string) {
-	fmt.Printf("SD-HAN P2P Discovery v%s\n", version)
+	fmt.Printf("SDHAN P2P Discovery v%s\n", version)
 	fmt.Printf("Local Port: %d\n", port)
 	fmt.Printf("STUN Server: %s\n\n", stunServer)
 	fmt.Println("Discovering your public IP and port...")
@@ -134,7 +134,7 @@ func handleListen(cmd *flag.FlagSet, nodeID string, listenPort int) {
 		os.Exit(1)
 	}
 
-	fmt.Printf("SD-HAN P2P Listener v%s\n", version)
+	fmt.Printf("SDHAN P2P Listener v%s\n", version)
 	fmt.Printf("Node ID: %s\n", nodeID)
 	fmt.Printf("P2P Listen Port: %d\n", listenPort)
 	fmt.Println("\nWaiting for incoming P2P connections...")

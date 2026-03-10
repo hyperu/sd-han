@@ -108,8 +108,8 @@ func TestCoordinatorRegistration(t *testing.T) {
 	baseURL := getCoordinatorURL(t)
 	client := NewCoordinatorClient(baseURL)
 
-	// Test registration
-	err := client.RegisterNode("test-node", "10.10.170.10", "test-public-key", 51820)
+	// Test registration with valid WireGuard key format (44 base64 chars)
+	err := client.RegisterNode("test-node", "10.10.170.10", "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH", 51820)
 	if err != nil {
 		t.Fatalf("Registration failed: %v", err)
 	}
@@ -123,7 +123,7 @@ func TestCoordinatorGetPeers(t *testing.T) {
 
 	// Register a test node - peers are returned in registration response
 	// This test verifies registration works (the endpoint returns peers)
-	err := client.RegisterNode("test-peer-node", "10.10.170.20", "test-key", 51820)
+	err := client.RegisterNode("test-peer-node", "10.10.170.20", "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH", 51820)
 	if err != nil {
 		t.Fatalf("Registration failed: %v", err)
 	}
@@ -139,7 +139,7 @@ func TestCoordinatorHeartbeat(t *testing.T) {
 	client := NewCoordinatorClient(baseURL)
 
 	// Register first
-	err := client.RegisterNode("heartbeat-test", "10.10.170.30", "test-key", 51820)
+	err := client.RegisterNode("heartbeat-test", "10.10.170.30", "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH", 51820)
 	if err != nil {
 		t.Fatalf("Registration failed: %v", err)
 	}
@@ -168,7 +168,7 @@ func TestCoordinatorMultipleNodes(t *testing.T) {
 	}
 
 	for _, n := range nodes {
-		err := client.RegisterNode(n.nodeID, n.aliasIP, "public-key", 51820)
+		err := client.RegisterNode(n.nodeID, n.aliasIP, "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH", 51820)
 		if err != nil {
 			t.Fatalf("Registration of %s failed: %v", n.nodeID, err)
 		}
@@ -186,22 +186,94 @@ func TestCoordinatorMultipleNodes(t *testing.T) {
 func TestNATDetectionEndpoint(t *testing.T) {
 	baseURL := getCoordinatorURL(t)
 
+	// First register a node
+	client := NewCoordinatorClient(baseURL)
+	nodeID := "nat-test-node"
+	aliasIP := "10.10.170.200"
+
+	err := client.RegisterNode(nodeID, aliasIP, "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH", 51820)
+	if err != nil {
+		t.Fatalf("Registration failed: %v", err)
+	}
+
 	// Test NAT detection endpoint
 	url := fmt.Sprintf("%s/api/v1/nodes/detect-nat", baseURL)
 
-	// This would require the client to send its STUN results
-	// Skip if endpoint not implemented
-	resp, err := http.Get(url)
+	// Create NAT detection request
+	natRequest := map[string]interface{}{
+		"node_id":      nodeID,
+		"stun_servers": []string{"stun.l.google.com:19302"},
+		"mapped_ip":    "203.0.113.5",
+		"mapped_port":  12345,
+		"source_ip":    "192.168.1.100",
+		"source_port": 54321,
+	}
+
+	data, err := json.Marshal(natRequest)
 	if err != nil {
-		t.Skipf("NAT detection endpoint not available: %v", err)
+		t.Fatalf("Failed to marshal request: %v", err)
+	}
+
+	resp, err := http.Post(url, "application/json", strings.NewReader(string(data)))
+	if err != nil {
+		t.Fatalf("NAT detection request failed: %v", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		t.Skip("NAT detection endpoint not implemented")
+		t.Fatalf("NAT detection failed with status %d", resp.StatusCode)
 	}
 
-	t.Log("NAT detection endpoint available")
+	var natResp map[string]interface{}
+	if err := json.NewDecoder(resp.Body).Decode(&natResp); err != nil {
+		t.Fatalf("Failed to decode response: %v", err)
+	}
+
+	// Verify response
+	if natResp["success"] != true {
+		t.Errorf("Expected success=true, got %v", natResp["success"])
+	}
+
+	if natResp["nat_type"] == nil {
+		t.Error("Expected nat_type in response")
+	}
+
+	t.Logf("NAT detection response: %v", natResp)
+}
+
+func TestNATTypeQuery(t *testing.T) {
+	baseURL := getCoordinatorURL(t)
+	client := NewCoordinatorClient(baseURL)
+
+	// Register a node
+	nodeID := "nat-query-node"
+	err := client.RegisterNode(nodeID, "10.10.170.201", "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH", 51820)
+	if err != nil {
+		t.Fatalf("Registration failed: %v", err)
+	}
+
+	// Query NAT type
+	url := fmt.Sprintf("%s/api/v1/nodes/%s/nat-type", baseURL, nodeID)
+	resp, err := http.Get(url)
+	if err != nil {
+		t.Fatalf("NAT type query failed: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("NAT type query failed with status %d", resp.StatusCode)
+	}
+
+	var result map[string]interface{}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatalf("Failed to decode response: %v", err)
+	}
+
+	if result["node_id"] != nodeID {
+		t.Errorf("Expected node_id=%s, got %v", nodeID, result["node_id"])
+	}
+
+	t.Logf("NAT type query result: %v", result)
 }
 
 // =============================================
@@ -216,34 +288,239 @@ func TestACLDefaultPolicy(t *testing.T) {
 
 	resp, err := http.Get(url)
 	if err != nil {
-		t.Skipf("ACL endpoint not available: %v", err)
+		t.Fatalf("ACL default policy request failed: %v", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		t.Skip("ACL endpoint not implemented")
+		t.Fatalf("ACL default policy failed with status %d", resp.StatusCode)
 	}
 
-	t.Log("ACL endpoint available")
+	var result map[string]interface{}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatalf("Failed to decode response: %v", err)
+	}
+
+	if result["default_policy"] == nil {
+		t.Error("Expected default_policy in response")
+	}
+
+	t.Logf("Default ACL policy: %v", result)
+}
+
+func TestACLSetDefaultPolicy(t *testing.T) {
+	baseURL := getCoordinatorURL(t)
+
+	// Set default policy to deny - use PUT
+	url := fmt.Sprintf("%s/api/v1/acl/default", baseURL)
+	policyReq := `{"policy": "deny"}`
+
+	req, err := http.NewRequestWithContext(context.Background(), "PUT", url, strings.NewReader(policyReq))
+	if err != nil {
+		t.Fatalf("Create PUT request failed: %v", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("Set default policy request failed: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("Set default policy failed with status %d", resp.StatusCode)
+	}
+
+	var result map[string]interface{}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatalf("Failed to decode response: %v", err)
+	}
+
+	if result["default_policy"] != "deny" {
+		t.Errorf("Expected default_policy=deny, got %v", result["default_policy"])
+	}
+
+	// Set it back to allow
+	policyReq = `{"policy": "allow"}`
+	req, err = http.NewRequestWithContext(context.Background(), "PUT", url, strings.NewReader(policyReq))
+	if err != nil {
+		t.Fatalf("Create PUT request failed: %v", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("Reset default policy request failed: %v", err)
+	}
+	defer resp.Body.Close()
+
+	t.Log("Default ACL policy set successfully")
+}
+
+func TestACLRuleManagement(t *testing.T) {
+	baseURL := getCoordinatorURL(t)
+
+	// Add an ACL rule
+	url := fmt.Sprintf("%s/api/v1/acl/rules", baseURL)
+	ruleReq := `{
+		"peer_id": "test-peer",
+		"policy": "allow",
+		"allowed_ips": ["10.10.170.0/24"],
+		"blocked_ips": []
+	}`
+
+	resp, err := http.Post(url, "application/json", strings.NewReader(ruleReq))
+	if err != nil {
+		t.Fatalf("Add ACL rule request failed: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("Add ACL rule failed with status %d", resp.StatusCode)
+	}
+
+	// List rules
+	url = fmt.Sprintf("%s/api/v1/acl/rules", baseURL)
+	resp, err = http.Get(url)
+	if err != nil {
+		t.Fatalf("List ACL rules request failed: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("List ACL rules failed with status %d", resp.StatusCode)
+	}
+
+	var result map[string]interface{}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatalf("Failed to decode response: %v", err)
+	}
+
+	rules := result["rules"].([]interface{})
+	if len(rules) == 0 {
+		t.Error("Expected at least one rule")
+	}
+
+	// Remove the rule
+	url = fmt.Sprintf("%s/api/v1/acl/rules/%s", baseURL, "test-peer")
+	req, err := http.NewRequestWithContext(context.Background(), "DELETE", url, nil)
+	if err != nil {
+		t.Fatalf("Delete ACL rule request creation failed: %v", err)
+	}
+	resp, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("Delete ACL rule request failed: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("Delete ACL rule failed with status %d", resp.StatusCode)
+	}
+
+	t.Log("ACL rule management test passed")
 }
 
 func TestACLCheck(t *testing.T) {
 	baseURL := getCoordinatorURL(t)
 
-	// Test ACL check endpoint
+	// Test ACL check endpoint - with default allow policy, should be allowed
 	url := fmt.Sprintf("%s/api/v1/acl/check/test-node/10.10.170.1", baseURL)
 
 	resp, err := http.Get(url)
 	if err != nil {
-		t.Skipf("ACL check endpoint not available: %v", err)
+		t.Fatalf("ACL check request failed: %v", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		t.Skip("ACL check endpoint not implemented")
+		t.Fatalf("ACL check failed with status %d", resp.StatusCode)
 	}
 
-	t.Log("ACL check endpoint available")
+	var result ACLCheckResponse
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatalf("Failed to decode response: %v", err)
+	}
+
+	if !result.Allowed {
+		t.Errorf("Expected access to be allowed with default policy, got denied: %s", result.Reason)
+	}
+
+	if result.PeerID != "test-node" {
+		t.Errorf("Expected peer_id=test-node, got %s", result.PeerID)
+	}
+
+	t.Logf("ACL check result: allowed=%v, reason=%s", result.Allowed, result.Reason)
+}
+
+func TestACLBlockPeer(t *testing.T) {
+	baseURL := getCoordinatorURL(t)
+
+	// Block a peer
+	url := fmt.Sprintf("%s/api/v1/acl/block/blocked-peer", baseURL)
+	resp, err := http.Post(url, "application/json", nil)
+	if err != nil {
+		t.Fatalf("Block peer request failed: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("Block peer failed with status %d", resp.StatusCode)
+	}
+
+	// List blocked peers
+	url = fmt.Sprintf("%s/api/v1/acl/blocked", baseURL)
+	resp, err = http.Get(url)
+	if err != nil {
+		t.Fatalf("List blocked peers request failed: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("List blocked peers failed with status %d", resp.StatusCode)
+	}
+
+	var result map[string]interface{}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatalf("Failed to decode response: %v", err)
+	}
+
+	blocked := result["blocked_peers"].([]interface{})
+	found := false
+	for _, p := range blocked {
+		if p == "blocked-peer" {
+			found = true
+			break
+		}
+	}
+
+	if !found {
+		t.Error("Expected blocked-peer in blocked list")
+	}
+
+	// Unblock the peer
+	url = fmt.Sprintf("%s/api/v1/acl/block/blocked-peer", baseURL)
+	req, err := http.NewRequestWithContext(context.Background(), "DELETE", url, nil)
+	if err != nil {
+		t.Fatalf("Unblock peer request creation failed: %v", err)
+	}
+	resp, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("Unblock peer request failed: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("Unblock peer failed with status %d", resp.StatusCode)
+	}
+
+	t.Log("ACL block/unblock test passed")
+}
+
+// ACLCheckResponse - response from ACL check endpoint
+type ACLCheckResponse struct {
+	Allowed bool   `json:"allowed"`
+	Reason  string `json:"reason"`
+	PeerID  string `json:"peer_id"`
+	Target  string `json:"target_ip"`
 }
 
 // =============================================

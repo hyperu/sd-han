@@ -57,8 +57,8 @@ func (m *Manager) AddRoute(route Route) (*RouteChange, error) {
 		return &change, nil
 	}
 
-	// Build ip route add command
-	args := []string{"route", "add"}
+	// Build ip route add command (use replace to handle existing routes)
+	args := []string{"route", "replace"}
 	if route.Destination != "" {
 		args = append(args, route.Destination)
 	}
@@ -73,7 +73,10 @@ func (m *Manager) AddRoute(route Route) (*RouteChange, error) {
 	cmd := exec.Command("ip", args...)
 	output, err := cmd.CombinedOutput()
 	if err != nil {
-		return nil, fmt.Errorf("failed to add route: %w: %s", err, output)
+		// Check if it's "File exists" - this is OK, skip it
+		if !strings.Contains(string(output), "File exists") {
+			return nil, fmt.Errorf("failed to add route: %w: %s", err, output)
+		}
 	}
 
 	m.changes = append(m.changes, change)
