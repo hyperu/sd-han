@@ -99,6 +99,48 @@ func (c *CoordinatorClient) Heartbeat(nodeID string) error {
 	return nil
 }
 
+// Health checks the coordinator health endpoint
+func (c *CoordinatorClient) Health() (string, error) {
+	resp, err := c.client.Get(c.baseURL + "/health")
+	if err != nil {
+		return "", fmt.Errorf("health check failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("health check failed with status %d", resp.StatusCode)
+	}
+
+	var result map[string]interface{}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return "", fmt.Errorf("failed to decode: %w", err)
+	}
+
+	return result["status"].(string), nil
+}
+
+// GetNodes retrieves all registered nodes from the coordinator
+func (c *CoordinatorClient) GetNodes() ([]types.PeerInfo, error) {
+	resp, err := c.client.Get(c.baseURL + "/api/v1/nodes")
+	if err != nil {
+		return nil, fmt.Errorf("request failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("get nodes failed with status %d", resp.StatusCode)
+	}
+
+	var result struct {
+		Nodes []types.PeerInfo `json:"nodes"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return nil, fmt.Errorf("failed to decode: %w", err)
+	}
+
+	return result.Nodes, nil
+}
+
 // =============================================
 // Coordinator API Integration Tests
 // =============================================
