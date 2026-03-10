@@ -199,7 +199,7 @@ func NewDaemon(cfg *types.Config, socketPath string) (*Daemon, error) {
 
 	// Create socket server
 	if socketPath == "" {
-		socketPath = "/var/run/sdhand/sdhan.sock"
+		socketPath = "/var/run/sdhan/sdhan.sock"
 	}
 	srv := socket.NewServer(socketPath)
 

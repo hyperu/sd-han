@@ -1,5 +1,5 @@
 # =============================================
-# SD-HAN Client Test Dockerfile
+# SDHAN Client Test Dockerfile
 # Simple Alpine image for testing
 # =============================================
 
@@ -17,14 +17,14 @@ RUN apk add --no-cache \
     && rm -rf /var/cache/apk/*
 
 # Create directories
-RUN mkdir -p /etc/sd-han /var/log/sd-han /var/run/sd-han
+RUN mkdir -p /etc/sdhan /var/log/sdhan /var/run/sdhan
 
 # Copy pre-built binaries
-COPY tests/integration/bin/sdhan-daemon /usr/local/bin/sd-han-daemon
-COPY tests/integration/bin/sdhan-cli /usr/local/bin/sd-han-cli
+COPY bin/sdhan-daemon-linux-amd64 /usr/local/bin/sdhan-daemon
+COPY bin/sdhan-cli-linux-amd64 /usr/local/bin/sdhan-cli
 
 # Copy default config
-COPY tests/config.client.yaml /etc/sd-han/config.yaml
+COPY tests/config.client.yaml /etc/sdhan/config.yaml
 
 # Default entrypoint
 ENTRYPOINT ["/bin/sh"]
